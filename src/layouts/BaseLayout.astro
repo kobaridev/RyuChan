@@ -122,10 +122,7 @@ const {
   </head>
 
   <!-- 移除上边距，让Banner从顶部开始 -->
-  <body
-    class="flex flex-col min-h-screen bg-[var(--banner-wave-bg)]"
-    {...isIndexed ? { "data-pagefind-body": true } : {}}
-  >
+  <body class="flex flex-col min-h-screen bg-[var(--banner-wave-bg)]">
     {showBanner && <Banner />}
     <Navbar />
     <div class={`max-w-blog mx-auto w-full flex-grow page-content-animate ${showBanner ? 'mt-8' : 'mt-24'}`}>
@@ -135,7 +132,10 @@ const {
         <main
           class={`col-span-1 ${showSidebar ? "md:col-span-4 lg:col-span-3" : "w-full"} bg-transparent order-1 md:order-2 flex flex-col gap-4`}
         >
-          <div class="flex-grow flex flex-col gap-4">
+          <div
+            class="flex-grow flex flex-col gap-4"
+            {...isIndexed ? { "data-pagefind-body": true } : {}}
+          >
             <slot />
           </div>
           <Footer />

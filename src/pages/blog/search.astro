@@ -48,7 +48,7 @@ import { Icon } from "astro-icon/components";
         // Initialize pagefind UI
         const search = new PagefindUI({
           element: "#pagefind-search",
-          showImages: false,
+          showImages: true,
           processTerm: function (term: string): string {
             params.set("q", term);
             history.replaceState(history.state, "", "?" + params.toString());
@@ -81,7 +81,7 @@ import { Icon } from "astro-icon/components";
           searchContainer.innerHTML = `
             <div class="alert alert-error shadow-lg">
               <div>
-                <Icon name="lucide:alert-triangle" class="w-6 h-6" />
+                
                 <span>Error loading search functionality. Please try again later.</span>
               </div>
             </div>
