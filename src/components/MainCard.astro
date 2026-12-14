@@ -12,7 +12,6 @@ export interface MainCardProps extends PostData {
   showTextBackground?: boolean; // Show text background when no image
   headerClass?: string; // Additional classes for the header
   extraClasses?: string; // Additional classes for the whole card
-  transitionName?: string; // View Transition 共享元素名（文章封面 morph）
 }
 
 const {
@@ -25,7 +24,6 @@ const {
   showTextBackground = true,
   headerClass = "",
   extraClasses = "",
-  transitionName,
 } = Astro.props as MainCardProps;
 
 // Create a more descriptive label for the button
@@ -45,8 +43,7 @@ const accessibleHelpText = `${helpText}: ${title}`;
             height={630}
             format="webp"
             loading="eager"
-            class={`w-full h-full object-cover ${transitionName ? "post-cover-article" : ""}`}
-            style={transitionName ? `--vt-cover: ${transitionName}` : undefined}
+            class="w-full h-full object-cover"
           />
         </div>
 
