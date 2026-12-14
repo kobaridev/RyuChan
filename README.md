@@ -189,10 +189,11 @@ pnpm run dev
 
 单仓部署，内容、配置和代码都在本仓库，推送即自动构建。任选一种：
 
-- **Cloudflare Pages / Worker**：仓库自带 GitHub Actions 工作流（`.github/workflows/deploy-pages.yml` / `deploy-worker.yml`），在仓库 Secrets 里配置 `CLOUDFLARE_API_TOKEN` 和 `CLOUDFLARE_ACCOUNT_ID` 后，push 到 `main` 自动部署；也可以在 Cloudflare Pages 控制台直接连接本仓库，构建命令 `pnpm build`，输出目录 `dist`。
-- **Vercel**：`.github/workflows/deploy-vercel.yml`，配置 `VERCEL_TOKEN` / `VERCEL_ORG_ID` / `VERCEL_PROJECT_ID` 后 push 自动部署；或在 Vercel 控制台导入本仓库。
+在平台控制台连接本仓库即可，push 到 `main` 自动构建部署，构建命令 `pnpm build`，输出目录 `dist`：
 
-三个工作流保留你用的那个即可，其余删掉。
+- **Cloudflare Workers**：Workers & Pages → 创建 Worker → 连接 Git 仓库（仓库自带 `wrangler.toml`，静态资源托管 `dist`）。
+- **Cloudflare Pages**：Workers & Pages → 创建 Pages 项目 → 连接 Git 仓库。
+- **Vercel**：Add New Project → 导入本仓库，框架预设选 Astro。
 
 ## 📁 目录结构
 

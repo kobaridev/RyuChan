@@ -23,7 +23,7 @@ pnpm run search:clean     # 清理搜索索引
 ## 技术栈
 
 - **框架**: Astro 5.9+ (SSG / `output: "static"`)
-- **部署**: Cloudflare Pages / Worker 或 Vercel（纯静态输出，GitHub Actions 工作流在 `.github/workflows/`）
+- **部署**: Cloudflare Workers / Pages 或 Vercel（纯静态输出，平台连接 Git 仓库自动部署，无 Actions 工作流）
 - **样式**: Tailwind CSS 3 + daisyUI 4 + SCSS
 - **交互**: React 19 (客户端组件，标记 `'use client'`)，zustand 状态管理
 - **内容**: Markdown/MDX (remark + rehype 插件链)，Pagefind 全文搜索
