@@ -38,20 +38,3 @@ pnpm-store/
 # syncthing files
 *.syncthing*
 *.sync*
-
-# prebuild-generated files — source of truth is ryuchan-content,
-# these are reconstructed at build time by scripts/prebuild-content.mjs
-ryuchan.config.yaml
-src/content/blog/*.md
-src/content/blog/*.mdx
-src/data/friends.yaml
-src/data/projects.yaml
-src/data/navigation.yaml
-src/data/albums.json
-public/image/
-public/logo.png
-public/profile.png
-public/favicon.ico
-public/Alipay.jpg
-public/WeChat.jpg
-public/home.webp

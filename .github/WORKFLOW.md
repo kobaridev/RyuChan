@@ -1,44 +1,40 @@
 # RyuChan 部署工作流
 
-部署 RyuChan 前端仓，构建前自动 clone 内容仓（RyuChan-Content）并同步内容。
+单仓部署：内容、配置和代码都在本仓库，推送即构建部署，不需要额外的内容仓库。
 
-## 触发条件
+## 工作流
 
-- 推送到 main 分支时自动触发
-- 内容仓（RyuChan-Content）推送时通过 repository_dispatch 触发
+| 文件 | 目标 | 触发 |
+|------|------|------|
+| `deploy-pages.yml` | Cloudflare Pages | push 到 main / dev、手动触发 |
+| `deploy-worker.yml` | Cloudflare Worker（静态资源托管） | push 到 main / dev、手动触发 |
+| `deploy-vercel.yml` | Vercel | push 到 main / dev、手动触发 |
+
+三个工作流任选其一即可，删掉不用的那个，避免重复部署。
 
 ## Secrets 要求
 
-- `CLOUDFLARE_API_TOKEN`: Cloudflare Pages 部署凭据
+Cloudflare（Pages / Worker）：
+
+- `CLOUDFLARE_API_TOKEN`: Cloudflare 部署凭据
 - `CLOUDFLARE_ACCOUNT_ID`: Cloudflare 账户 ID
-- `CONTENT_TOKEN`: 内容仓访问凭据（私有仓时使用 Personal Access Token）
 
-## 环境变量
+Vercel：
 
-- `CONTENT_REPO_OWNER`: 内容仓 owner（默认 kobaridev）
-- `CONTENT_REPO_NAME`: 内容仓名称（默认 RyuChan-Content）
-- `CONTENT_REPO_BRANCH`: 内容仓分支（默认 main）
+- `VERCEL_TOKEN`
+- `VERCEL_ORG_ID`
+- `VERCEL_PROJECT_ID`
 
-## 使用方式
-
-### 1. 本地开发（内容仓在同一机器）
+## 本地开发
 
 ```bash
-cd D:\Blog\RyuChan
-CONTENT_REPO=D:\Blog\ryuchan-content pnpm dev
+pnpm install
+pnpm dev
 ```
 
-### 2. GitHub Actions（CI/CD）
-
-推送代码到 main 分支自动触发部署。如需从内容仓触发重新部署：
+构建：
 
 ```bash
-# 使用 gh CLI 触发
-gh workflow run deploy.yml --ref main
+pnpm build        # astro build + Pagefind 搜索索引
+pnpm preview      # 本地预览构建产物
 ```
-
-## 文件结构
-
-- `.github/workflows/deploy.yml`: GitHub Actions 工作流定义
-- `scripts/prebuild-content.mjs`: 内容同步脚本
-- `wrangler.toml`: Cloudflare Pages 配置

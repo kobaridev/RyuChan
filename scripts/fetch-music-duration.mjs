@@ -1,4 +1,5 @@
 import fs from 'node:fs/promises';
+import fsSync from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { parseBuffer } from 'music-metadata';
@@ -6,8 +7,7 @@ import yaml from 'js-yaml';
 
 const MUSIC_DATA_PATH = path.resolve('src/data/music.json');
 const CONFIG_PATH = path.resolve('ryuchan.config.yaml');
-const CONTENT_REPO = process.env.CONTENT_REPO || path.resolve('../ryuchan-content');
-const CUSTOM_PLAYLISTS_DIR = path.resolve(CONTENT_REPO, 'src/content/music/custom');
+const CUSTOM_PLAYLISTS_DIR = path.resolve('src/data/music-custom');
 const CONCURRENCY = 8;
 const RETRIES = 3;
 const SAVE_INTERVAL = 20; // incremental save every N resolved
@@ -285,16 +285,15 @@ function computeConfigFingerprint(playlists, apiBase) {
 }
 
 /**
- * Load custom playlist data from content repo src/content/music/custom/*.yaml
+ * Load custom playlist data from src/data/music-custom/*.yaml
  * Returns { [id]: { name, songs: [...] } }
  */
 function loadCustomPlaylists() {
   try {
-    if (!fs.existsSync(CUSTOM_PLAYLISTS_DIR)) return {};
-    const yamlSync = require('js-yaml');
+    if (!fsSync.existsSync(CUSTOM_PLAYLISTS_DIR)) return {};
     const result = {};
-    for (const f of fs.readdirSync(CUSTOM_PLAYLISTS_DIR).filter(x => x.endsWith('.yaml')).sort()) {
-      const d = yamlSync.load(fs.readFileSync(path.join(CUSTOM_PLAYLISTS_DIR, f), 'utf8'));
+    for (const f of fsSync.readdirSync(CUSTOM_PLAYLISTS_DIR).filter(x => x.endsWith('.yaml')).sort()) {
+      const d = yaml.load(fsSync.readFileSync(path.join(CUSTOM_PLAYLISTS_DIR, f), 'utf8'));
       if (!d?.name) continue;
       const id = f.replace(/\.yaml$/, '');
       result[id] = {
@@ -367,10 +366,10 @@ async function fetchMusicDuration() {
       existingConfigFingerprint = existingData._configFingerprint || null;
     } catch (e) { /* no existing data */ }
 
-    // --- Load custom playlists from content repo ---
+    // --- Load custom playlists from src/data/music-custom ---
     const customPlaylists = loadCustomPlaylists();
     if (Object.keys(customPlaylists).length > 0) {
-      log(`🎵 Custom playlists from content repo: ${Object.keys(customPlaylists).length} playlist(s)`);
+      log(`🎵 Custom playlists from src/data/music-custom: ${Object.keys(customPlaylists).length} playlist(s)`);
       for (const [id, pl] of Object.entries(customPlaylists)) {
         if (!existingData.playlistSongs[id]) {
           existingData.playlistSongs[id] = pl.songs;
