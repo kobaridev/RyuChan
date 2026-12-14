@@ -2,8 +2,8 @@ import React, { useState, useMemo, useRef } from 'react';
 import { Archive, BookOpen, Calendar, Trash2, X } from 'lucide-react';
 import dayjs from 'dayjs';
 import { toast, Toaster } from 'sonner';
-import { useAuthStore } from '@/components/write/hooks/use-auth';
-import { batchDeleteBlogs } from '@/components/write/services/batch-delete';
+import { useAuthStore } from '@/features/editor/hooks/use-auth';
+import { batchDeleteBlogs } from '@/features/editor/services/batch-delete';
 import { readFileAsText } from '@/lib/file-utils';
 
 interface Post {

@@ -2,7 +2,7 @@ import { createInstallationToken, getInstallationId, signAppJwt } from './github
 import { GITHUB_CONFIG } from '@/consts'
 import { toast } from 'sonner'
 import { decrypt,encrypt } from './aes256-util'
-import { useAuthStore } from '@/components/write/hooks/use-auth'
+import { useAuthStore } from '@/features/editor/hooks/use-auth'
 
 const GITHUB_TOKEN_CACHE_KEY = 'github_token'
 const GITHUB_PEM_CACHE_KEY = 'p_info'

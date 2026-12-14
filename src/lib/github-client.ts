@@ -1,6 +1,6 @@
 'use client'
 
-import { useAuthStore } from '@/components/write/hooks/use-auth'
+import { useAuthStore } from '@/features/editor/hooks/use-auth'
 import { KJUR, KEYUTIL } from 'jsrsasign'
 import { toast } from 'sonner'
 

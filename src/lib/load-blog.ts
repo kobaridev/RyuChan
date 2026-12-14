@@ -2,7 +2,7 @@ import { getAuthToken, hasAuth } from './auth'
 import { readTextFileFromRepo, listRepoFilesRecursive } from './github-client'
 import { GITHUB_CONFIG } from '@/consts'
 import { parseFrontmatter } from './frontmatter'
-import type { PublishForm } from '@/components/write/types'
+import type { PublishForm } from '@/features/editor/types'
 import dayjs from 'dayjs'
 
 export async function loadBlog(slug: string): Promise<{ form: PublishForm, cover?: string }> {

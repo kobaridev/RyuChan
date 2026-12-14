@@ -2,7 +2,7 @@
 import BaseLayout from "../layouts/BaseLayout.astro";
 import { Icon } from "astro-icon/components";
 import { albums } from "../data/albums";
-import PhotoWallGrid from "../components/admin/PhotoWallGrid";
+import PhotoWallGrid from "@/features/editor/album/PhotoWallGrid";
 
 const id = Astro.url.searchParams.get("id") || "";
 const album = id ? albums.find((a) => a.id === id) : null;

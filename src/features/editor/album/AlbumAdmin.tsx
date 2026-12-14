@@ -7,7 +7,7 @@ import {
   Upload, Link, Camera, Settings, Images, ArrowLeft
 } from 'lucide-react'
 import { useAlbumStore } from '@/stores/album-store'
-import { useAuthStore } from '@/components/write/hooks/use-auth'
+import { useAuthStore } from '@/features/editor/hooks/use-auth'
 import { detectVariant, detectVariantFromUrl } from '@/lib/photo-utils'
 import { readFileAsText } from '@/lib/file-utils'
 import { toast, Toaster } from 'sonner'
