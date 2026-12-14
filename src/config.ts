@@ -76,12 +76,12 @@ export const commentsConfig = config.comments;
 
 // Music 配置
 export const MUSIC_CONFIG = config.music || {
-  api: 'https://meting.mikus.ink/api',
+  api: 'https://meting.sdcom.top/api',
   playlists: []
 };
 
 // 音乐 API 基址（Meting 兼容）
-export const MUSIC_API = config.music?.api || 'https://meting.mikus.ink/api';
+export const MUSIC_API = config.music?.api || 'https://meting.sdcom.top/api';
 
 // 创建翻译缓存
 const translationCache: Record<string, string> = {};

@@ -188,7 +188,7 @@ export interface PlaylistEntry {
 }
 
 export interface MusicConfig {
-  /** Meting 音乐 API 基址，例如 https://meting.mikus.ink/api（不要带 ?server= 参数） */
+  /** Meting 音乐 API 基址，例如 https://meting.sdcom.top/api（不要带 ?server= 参数） */
   api?: string;
   playlists?: PlaylistEntry[];
 }

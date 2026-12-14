@@ -541,7 +541,7 @@ export function ConfigPage() {
                                                 <input
                                                     type="url"
                                                     className="input input-sm input-bordered w-full bg-base-100 focus:border-primary font-mono text-xs"
-                                                    placeholder="https://meting.mikus.ink/api"
+                                                    placeholder="https://meting.sdcom.top/api"
                                                     value={parsedConfig?.music?.api || ''}
                                                     onChange={e => updateConfigValue('music.api', e.target.value.trim())}
                                                 />
@@ -549,7 +549,7 @@ export function ConfigPage() {
                                                     <span className="label-text-alt text-base-content/50">
                                                         填写可拼接查询参数的 API 基址（不要带 ? 及后面的参数）。请求时会自动追加
                                                         ?server=netease|tencent&amp;type=playlist&amp;id=歌单ID，
-                                                        例如 https://meting.mikus.ink/api 或 https://163.hyc.moe
+                                                        例如 https://meting.sdcom.top/api 或 https://163.hyc.moe
                                                     </span>
                                                 </label>
                                             </div>
