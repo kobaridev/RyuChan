@@ -45,6 +45,7 @@ function AdminThumbnail({ src, alt, onLoadDimensions }: { src: string, alt: stri
         src={src}
         alt={alt}
         loading="lazy"
+        decoding="async"
         className={`w-full h-full object-cover transition-opacity duration-300 ${loaded && !error ? 'opacity-100' : 'opacity-0'}`}
         onLoad={(e) => {
           setLoaded(true)
@@ -105,6 +106,8 @@ export default function AlbumAdmin() {
   const albumIndex = albums.findIndex((a) => a.id === adminAlbumId)
   const canEdit = albumIndex >= 0
   const photos = album?.photos || []
+  // 增量渲染照片列表，避免图片多时全量 DOM 卡死/崩溃
+  const [visiblePhotoCount, setVisiblePhotoCount] = useState(30)
 
   // Animate in when adminAlbumId changes
   useEffect(() => {
@@ -202,27 +205,26 @@ export default function AlbumAdmin() {
     const toastId = toast.loading(`准备处理 ${fileArray.length} 张图片...`)
     const startIndex = photos.length
 
-    // 并发处理图片
-    const processPromises = fileArray.map(async (file, i) => {
-      const dataUrl = await new Promise<string>((resolve) => {
-        const reader = new FileReader()
-        reader.onload = () => resolve(reader.result as string)
-        reader.readAsDataURL(file)
-      })
-      const variant = await detectVariantFromUrl(dataUrl)
-      
-      const key = `${album.id}::${startIndex + i}`
-      const previewUrl = URL.createObjectURL(file)
-      addPendingPhoto(key, { file, previewUrl })
-
-      return {
-        src: dataUrl,
-        variant,
-        title: file.name.replace(/\.[^.]+$/, '')
-      } as Photo
-    })
-
-    const newItems = await Promise.all(processPromises)
+    // 限并发处理图片（一次全读会把内存打爆）；用 blob 预览地址代替
+    // dataURL，避免原图 base64 常驻内存和 localStorage
+    const newItems: Photo[] = new Array(fileArray.length)
+    let cursor = 0
+    const worker = async () => {
+      while (cursor < fileArray.length) {
+        const i = cursor++
+        const file = fileArray[i]
+        const previewUrl = URL.createObjectURL(file)
+        const variant = await detectVariantFromUrl(previewUrl)
+        const key = `${album.id}::${startIndex + i}`
+        addPendingPhoto(key, { file, previewUrl })
+        newItems[i] = {
+          src: previewUrl,
+          variant,
+          title: file.name.replace(/\.[^.]+$/, '')
+        } as Photo
+      }
+    }
+    await Promise.all(Array.from({ length: Math.min(3, fileArray.length) }, worker))
 
     toast.dismiss(toastId)
     addPhotos(album.id, newItems)
@@ -582,7 +584,7 @@ export default function AlbumAdmin() {
                       {/* Photo list */}
                       {photos.length > 0 ? (
                         <div className="mt-4 space-y-3">
-                          {photos.map((photo, idx) => (
+                          {photos.slice(0, visiblePhotoCount).map((photo, idx) => (
                             <div
                               key={`${photo.src}-${idx}`}
                               className="flex items-center gap-3 bg-base-200/50 rounded-xl p-3 border border-base-200 hover:border-base-300 transition-colors group h-[130px]"
@@ -651,15 +653,11 @@ export default function AlbumAdmin() {
                                     onChange={async (e) => {
                                       const f = e.target.files?.[0]
                                       if (!f || !canEdit) return
-                                      const dataUrl = await new Promise<string>((res) => {
-                                        const r = new FileReader()
-                                        r.onload = () => res(r.result as string)
-                                        r.readAsDataURL(f)
-                                      })
-                                      updatePhoto(album.id, idx, { ...photo, src: dataUrl })
+                                      const previewUrl = URL.createObjectURL(f)
+                                      updatePhoto(album.id, idx, { ...photo, src: previewUrl })
                                       // Track file for GitHub upload
                                       const key = `${album.id}::${idx}`
-                                      addPendingPhoto(key, { file: f, previewUrl: URL.createObjectURL(f) })
+                                      addPendingPhoto(key, { file: f, previewUrl })
                                     }}
                                     className="text-xs"
                                   />
@@ -694,6 +692,14 @@ export default function AlbumAdmin() {
                               </div>
                             </div>
                           ))}
+                          {visiblePhotoCount < photos.length && (
+                            <button
+                              className="btn btn-sm btn-outline w-full"
+                              onClick={() => setVisiblePhotoCount((c) => c + 30)}
+                            >
+                              显示更多（{visiblePhotoCount} / {photos.length}）
+                            </button>
+                          )}
                         </div>
                       ) : (
                         <div className="text-center py-16 text-base-content/20">

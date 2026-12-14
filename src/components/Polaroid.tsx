@@ -105,6 +105,7 @@ const Polaroid = ({
             width={dims.w}
             height={dims.h}
             loading="lazy"
+            decoding="async"
             onLoad={() => setLoaded(true)}
             onError={() => setLoaded(true)}
           />

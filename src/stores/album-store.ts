@@ -194,7 +194,16 @@ export const useAlbumStore = create<AlbumStore>()(
     }),
     {
       name: 'album-store-v3',
-      partialize: (state) => ({ albums: state.albums }),
+      // 不持久化待上传照片的 data:/blob: 地址：原图 dataURL 会撑爆
+      // localStorage 配额（约 5MB）导致崩溃；待上传文件本就不跨刷新保存
+      partialize: (state) => ({
+        albums: state.albums.map((a) => ({
+          ...a,
+          photos: (a.photos || []).map((p) =>
+            p.src.startsWith('data:') || p.src.startsWith('blob:') ? { ...p, src: '' } : p
+          ),
+        })),
+      }),
       merge: (persisted, current) => {
         const persistedAlbums = (persisted as { albums?: AlbumItem[] })?.albums
 

@@ -30,6 +30,7 @@ const VARIANT_DIMENSIONS: Record<string, { w: number; h: number }> = {
 function PhotoImage({ photo }: { photo: Photo }) {
   const [error, setError] = useState(false)
   const [loaded, setLoaded] = useState(false)
+  const [attempt, setAttempt] = useState(0)
   const dims = VARIANT_DIMENSIONS[photo.variant] || VARIANT_DIMENSIONS['1x1']
 
   if (error) {
@@ -58,14 +59,23 @@ function PhotoImage({ photo }: { photo: Photo }) {
         className="block w-full h-full"
       >
         <img
-          src={photo.src}
+          key={attempt}
+          src={attempt === 0 ? photo.src : `${photo.src}${photo.src.includes('?') ? '&' : '?'}retry=${attempt}`}
           alt={photo.title || ''}
           width={dims.w}
           height={dims.h}
           className={`w-full h-full object-cover transform group-hover:scale-105 transition-all duration-500 ease-out ${loaded ? 'opacity-100' : 'opacity-0'}`}
           loading="lazy"
+          decoding="async"
           onLoad={() => setLoaded(true)}
-          onError={() => { setLoaded(true); setError(true) }}
+          onError={() => {
+            // 图片多时并发请求容易瞬时失败，延迟重试两次再报失败
+            if (attempt < 2) {
+              setTimeout(() => setAttempt(attempt + 1), 800 * (attempt + 1))
+            } else {
+              setLoaded(true); setError(true)
+            }
+          }}
         />
       </a>
     </>
@@ -187,8 +197,27 @@ export default function PhotoWallGrid({ initialAlbum, event }: Props) {
     }
   }, [photos])
 
+  // 增量渲染：图片再多也只挂载靠近视口的一部分，避免全量 DOM + 原图
+  // 解码把内存打爆（移动端崩溃主因）
+  const PAGE_SIZE = 24
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE)
+  useEffect(() => { setVisibleCount(PAGE_SIZE) }, [albumId])
+  const sentinelRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const el = sentinelRef.current
+    if (!el || visibleCount >= photos.length) return
+    const io = new IntersectionObserver((entries) => {
+      if (entries[0].isIntersecting) {
+        setVisibleCount((c) => Math.min(c + PAGE_SIZE, photos.length))
+      }
+    }, { rootMargin: '800px' })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [visibleCount, photos.length])
+
+  const visiblePhotos = photos.slice(0, visibleCount)
   const cols: Photo[][] = Array.from({ length: colCount }, () => [])
-  photos.forEach((photo, i) => {
+  visiblePhotos.forEach((photo, i) => {
     cols[i % colCount].push(photo)
   })
 
@@ -259,6 +288,11 @@ export default function PhotoWallGrid({ initialAlbum, event }: Props) {
               })}
             </div>
           ))}
+        </div>
+      )}
+      {visibleCount < photos.length && (
+        <div ref={sentinelRef} className="text-center py-8 text-sm text-base-content/40">
+          已显示 {visibleCount} / {photos.length} 张，继续下滑加载…
         </div>
       )}
     </div>
