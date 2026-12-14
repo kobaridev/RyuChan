@@ -5,7 +5,7 @@ import { toast, Toaster } from 'sonner'
 import { useAuthStore } from './hooks/use-auth'
 import { readFileAsText } from '@/lib/file-utils'
 import { saveProjectsToGitHub } from './services/projects-service'
-import type { ProjectItem } from '@/interface/project'
+import type { ProjectItem } from '@/types/project'
 
 type ProjectEditState = ProjectItem & { _draft?: boolean }
 

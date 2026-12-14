@@ -14,7 +14,7 @@ import { getAuthToken } from '@/lib/auth'
 import { GITHUB_CONFIG } from '@/consts'
 import yaml from 'js-yaml'
 import { toast } from 'sonner'
-import type { ProjectItem } from '@/interface/project'
+import type { ProjectItem } from '@/types/project'
 
 const PROJECTS_FILE_PATH = 'src/data/projects.yaml'
 

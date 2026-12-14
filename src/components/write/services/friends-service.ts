@@ -14,7 +14,7 @@ import { getAuthToken } from '@/lib/auth'
 import { GITHUB_CONFIG } from '@/consts'
 import yaml from 'js-yaml'
 import { toast } from 'sonner'
-import type { FriendItem } from '@/interface/friend'
+import type { FriendItem } from '@/types/friend'
 
 const FRIENDS_FILE_PATH = 'src/data/friends.yaml'
 

@@ -1,14 +1,14 @@
 ---
-import type { Post, Page } from "@interfaces/data";
+import type { Post, Page } from "@/types/data";
 import PostCard from "@components/PostCard.astro";
 import BaseLayout from "@layouts/BaseLayout.astro";
 import BaseCard from "@components/BaseCard.astro";
 import Pagination from "@components/widgets/Pagination.astro";
-import CardGroup from "@components/temple/CardGroup.astro";
+import CardGroup from "@components/templates/CardGroup.astro";
 import { t } from "@config";
 import { Icon } from "astro-icon/components";
-import { generatePageLinks } from "@utils/blogUtils";
-import { getCategoryPaginationPaths } from "@utils/paginationUtils";
+import { generatePageLinks } from "@/lib/blogUtils";
+import { getCategoryPaginationPaths } from "@/lib/paginationUtils";
 
 export async function getStaticPaths({ paginate }: { paginate: any }) {
   return getCategoryPaginationPaths({ paginate });

@@ -1,7 +1,7 @@
 import fs from 'fs'
 import path from 'path'
 import yaml from 'js-yaml'
-import type { FriendItem } from '@/interface/friend'
+import type { FriendItem } from '@/types/friend'
 
 const FRIENDS_YAML_PATH = path.resolve(process.cwd(), 'src/data/friends.yaml')
 

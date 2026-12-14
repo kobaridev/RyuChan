@@ -1,5 +1,5 @@
 // 评论系统配置
-import type { Config } from "@interfaces/site";
+import type { Config } from "@/types/site";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import yaml from "js-yaml";
@@ -45,7 +45,6 @@ export const TMDB_CONFIG = config.anime?.tmdb;
 export const BILIBILI_CONFIG = config.anime?.bilibili;
 
 // GitHub 配置
-export const GITHUB_CONFIG = config.github;
 
 // 代码块的主题
 export const CODE_THEME = config.site.theme.code;

@@ -79,7 +79,7 @@ pnpm run search:clean     # 清理搜索索引
 | `src/layouts/` | 页面布局 (BaseLayout.astro) |
 | `src/lib/` | 工具库：GitHub API 客户端、认证、frontmatter 解析、相册服务等 |
 | `src/data/` | 静态数据 (YAML/JSON/TS)，如导航、友链、项目、相册、音乐（含 `music-custom/` 自定义歌单） |
-| `src/interface/` | TypeScript 类型定义 |
+| `src/types/` | TypeScript 类型定义 |
 | `src/styles/` | 全局 SCSS 样式 |
 | `src/stores/` | zustand stores |
 | `src/plugins/` | Astro/Remark 插件 |
@@ -93,8 +93,8 @@ pnpm run search:clean     # 清理搜索索引
 - `@components/*` → `src/components/*`
 - `@layouts/*` → `src/layouts/*`
 - `@config` → `src/config.ts`
-- `@interfaces/*` → `src/interface/*`
-- `@utils/*` → `src/utils/*`
+- `@types/*` → `src/types/*`
+- `@lib/*` → `src/lib/*`
 - `@data/*` → `src/data/*`
 
 ### 环境变量

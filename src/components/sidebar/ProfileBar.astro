@@ -2,7 +2,7 @@
 import { USER_AVATAR, USER_SIDEBAR_SOCIAL_ICONS, umamiConfig, USER_DESCRIPTION, USER_NAME } from "../../config";  
 import { Icon } from "astro-icon/components";   
 import { Image } from "astro:assets";  
-import { getAllPosts, getCategoriesWithPosts, getTagsWithCount } from "@utils/blogUtils";  
+import { getAllPosts, getCategoriesWithPosts, getTagsWithCount } from "@/lib/blogUtils";  
   
 // 获取所有博客文章和分类信息  
 const allPosts = await getAllPosts();  

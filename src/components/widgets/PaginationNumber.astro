@@ -1,5 +1,5 @@
 ---
-import type { PaginationNumberProps } from "@interfaces/data";
+import type { PaginationNumberProps } from "@/types/data";
 
 const { number, current, baseUrl, isOnly = false } = Astro.props as PaginationNumberProps;
 const href = number == 1 ? baseUrl : `${baseUrl}/${number}`;

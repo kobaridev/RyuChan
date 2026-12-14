@@ -5,7 +5,7 @@ import { toast, Toaster } from 'sonner'
 import { useAuthStore } from './hooks/use-auth'
 import { readFileAsText } from '@/lib/file-utils'
 import { saveFriendsToGitHub } from './services/friends-service'
-import type { FriendItem } from '@/interface/friend'
+import type { FriendItem } from '@/types/friend'
 
 type FriendEditState = FriendItem & { _draft?: boolean }
 

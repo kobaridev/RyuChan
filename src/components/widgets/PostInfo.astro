@@ -1,7 +1,7 @@
 ---  
 import { Icon } from "astro-icon/components";  
 import { t, umamiConfig } from "@config";  
-import type { PostData } from "@interfaces/data";  
+import type { PostData } from "@/types/data";  
 const { pubDate, badge, word, time, url, hideViews = false } = Astro.props as PostData & { url?: string, hideViews?: boolean };  
   
 // 从 URL 中提取 slug  

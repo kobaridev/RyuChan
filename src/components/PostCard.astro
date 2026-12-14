@@ -1,12 +1,12 @@
 ---  
 import { Image } from "astro:assets";
-import dayjs from "@utils/dayjs";
+import dayjs from "@/lib/dayjs";
 import { DATE_FORMAT, t, umamiConfig } from "@config";
-import type { PostData } from "@interfaces/data";
+import type { PostData } from "@/types/data";
 import Heading from "./widgets/Heading.astro";
 import PostStats from "./widgets/PostStats.astro";
 import PostFilter from "./widgets/PostFilter.astro";
-import Card from "./temple/Card.astro";
+import Card from "./templates/Card.astro";
 import { Icon } from "astro-icon/components";  
   
 const {  

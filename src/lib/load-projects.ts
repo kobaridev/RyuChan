@@ -1,7 +1,7 @@
 import * as fs from 'node:fs'
 import * as path from 'node:path'
 import yaml from 'js-yaml'
-import type { ProjectItem } from '@/interface/project'
+import type { ProjectItem } from '@/types/project'
 
 const projectsPath = path.resolve('src/data/projects.yaml')
 

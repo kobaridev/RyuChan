@@ -19,11 +19,11 @@
       "@config": [
         "src/config.ts"
       ],
-      "@interfaces/*": [
-        "src/interface/*"
+      "@lib/*": [
+        "src/lib/*"
       ],
-      "@utils/*": [
-        "src/utils/*"
+      "@types/*": [
+        "src/types/*"
       ],
       "@data/*": [
         "src/data/*"
