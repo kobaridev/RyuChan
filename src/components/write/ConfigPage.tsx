@@ -2,8 +2,6 @@ import { useEffect, useState, useRef } from 'react'
 import { toast, Toaster } from 'sonner'
 import { getAuthToken } from '@/lib/auth'
 import { GITHUB_CONFIG } from '@/consts'
-import { CONTENT_PATHS } from '@/lib/content-paths'
-import { synthesizeConfig, buildConfigTreeItems } from '@/lib/config-synthesis'
 import {
     readTextFileFromRepo,
     putFile,
@@ -157,7 +155,7 @@ export function ConfigPage() {
                         GITHUB_CONFIG.BRANCH
                     )
                     if (content) {
-                        console.log('Loaded music.json from GitHub content repo')
+                        console.log('Loaded music.json from GitHub repo')
                     }
                 } catch (e) {
                     console.log('GitHub music.json fetch failed, trying local...')
@@ -197,7 +195,7 @@ export function ConfigPage() {
                 }
             }
 
-            // 3. 最后尝试从 GitHub 内容仓各模块 config.yaml 合成
+            // 3. 最后尝试从 GitHub 仓库读取 ryuchan.config.yaml
             if (!content) {
                 let token: string | undefined
                 try {
@@ -207,13 +205,18 @@ export function ConfigPage() {
                 }
 
                 try {
-                    const synthesized = await synthesizeConfig(token)
-                    if (synthesized && Object.keys(synthesized).length > 0) {
-                        content = yaml.dump(synthesized, { lineWidth: -1, noRefs: true })
-                        console.log('Loaded config from GitHub content repo (synthesized from modules)')
+                    content = await readTextFileFromRepo(
+                        token,
+                        GITHUB_CONFIG.OWNER,
+                        GITHUB_CONFIG.REPO,
+                        'ryuchan.config.yaml',
+                        GITHUB_CONFIG.BRANCH
+                    )
+                    if (content) {
+                        console.log('Loaded config from GitHub repo')
                     }
                 } catch (e) {
-                    console.log('GitHub config synthesis failed, using local config...')
+                    console.log('GitHub config fetch failed, using local config...')
                 }
             }
 
@@ -588,23 +591,23 @@ export function ConfigPage() {
 
                     // 处理favicon和profile.png，直接覆盖原文件
                     if (target === 'site.favicon') {
-                        path = 'assets/brand/favicon.ico'
+                        path = 'public/favicon.ico'
                         filename = 'favicon.ico'
                         publicPath = '/favicon.ico'
                     } else if (target === 'user.avatar') {
-                        path = 'assets/brand/profile.png'
+                        path = 'public/profile.png'
                         filename = 'profile.png'
                         publicPath = '/profile.png'
                     } else if (target === 'user.title_image') {
-                        path = 'assets/brand/logo.png'
+                        path = 'public/logo.png'
                         filename = 'logo.png'
                         publicPath = '/logo.png'
                     } else if (target === 'user.qr_wechat') {
-                        path = 'assets/brand/WeChat.jpg'
+                        path = 'public/WeChat.jpg'
                         filename = 'WeChat.jpg'
                         publicPath = '/WeChat.jpg'
                     } else if (target === 'user.qr_alipay') {
-                        path = 'assets/brand/Alipay.jpg'
+                        path = 'public/Alipay.jpg'
                         filename = 'Alipay.jpg'
                         publicPath = '/Alipay.jpg'
                     } else {
@@ -636,17 +639,18 @@ export function ConfigPage() {
                 setPendingImages({})
             }
 
-            // 2. Process Config File — 分解为各模块 config.yaml 写入内容仓
-            let configToSave = configToUpdate
+            // 2. Process Config File — 直接写入 ryuchan.config.yaml
+            let contentToSave = configContent
             let savedConfigContent = configContent  // 用于重置 dirty 状态
             if (mode === 'visual' && configToUpdate) {
-                configToSave = configToUpdate
-                savedConfigContent = yaml.dump(configToUpdate)
+                contentToSave = yaml.dump(configToUpdate)
+                savedConfigContent = contentToSave
+                setParsedConfig(configToUpdate)
+                setConfigContent(contentToSave)
             } else if (mode === 'code') {
-                // 代码模式：解析 YAML 得到对象
+                // 代码模式：校验 YAML 格式
                 try {
-                    configToSave = yaml.load(configContent) as any
-                    savedConfigContent = configContent
+                    yaml.load(configContent)
                 } catch {
                     toast.error('YAML 格式无效，请检查语法')
                     setSaving(false)
@@ -654,11 +658,15 @@ export function ConfigPage() {
                 }
             }
 
-            if (configToSave) {
-                toast.loading('正在分解配置到各模块...', { id: toastId })
-                const configTreeItems = await buildConfigTreeItems(configToSave)
-                treeItems.push(...configTreeItems)
-            }
+            toast.loading('正在创建配置文件 Blob...', { id: toastId })
+            const configBase64 = toBase64Utf8(contentToSave)
+            const { sha: configSha } = await createBlob(token, GITHUB_CONFIG.OWNER, GITHUB_CONFIG.REPO, configBase64, 'base64')
+            treeItems.push({
+                path: 'ryuchan.config.yaml',
+                mode: '100644',
+                type: 'blob',
+                sha: configSha
+            })
 
             // 3. Process Music Data File (if dirty)
             if (musicDataDirty && musicDataForSave) {

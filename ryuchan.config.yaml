@@ -1,0 +1,340 @@
+# RyuChan 站点配置（单仓版：直接编辑本文件，或用 /config 在线编辑）
+site:
+  tab: RyuChan
+  title: RyuChan
+  title_type: image
+  title_image: /logo.png
+  description: 🌸 轻盈、优雅、纯净 —— 用文字与图片记录生活与创意
+  language: zh
+  favicon: /favicon.ico
+  theme:
+    light: garden
+    dark: dracula
+    code: snazzy-light
+  date_format: ddd MMM DD YYYY
+  banner:
+    enableRandom: true
+    randomUrl: https://t.alcy.cc/ycy
+    randomCount: 5
+    height: 70vh
+    images:
+    - https://tc.alcy.cc/q/20250908/b2d656670551cb9ea6eda7b46b6c8ec0.webp
+  menu:
+  - id: write
+    text: 写作
+    href: /write
+    svg: material-symbols:edit-square-outline-rounded
+    target: _self
+  - id: navigation
+    text: 导航
+    href: /navigation
+    svg: material-symbols:explore-outline
+    target: _self
+  - id: anime
+    text: 追番
+    href: /anime
+    svg: material-symbols:movie-outline
+    target: _self
+  - id: album
+    text: 相册
+    href: /album
+    svg: material-symbols:photo-library-outline-rounded
+    target: _self
+  - id: music
+    text: 音乐
+    href: /music
+    svg: material-symbols:music-note-rounded
+    target: _self
+  - id: project
+    text: 项目
+    href: /project
+    svg: material-symbols:code-blocks-outline
+    target: _self
+  - id: friend
+    text: 友人帐
+    href: /friend
+    svg: material-symbols:supervisor-account-outline-rounded
+    target: _self
+  titleType: image
+  pages:
+    home:
+      title: RyuChan's Blog
+      subtitle: 欲买桂花同载酒，终不似，少年游！
+      typewriterTexts:
+      - 🌸 欲买桂花同载酒，终不似，少年游！
+      - 🌸 花有重开日，人无再少年！
+      - 🌿 记录生活的点滴，分享美好的瞬间！
+      - 📚 纸上得来终觉浅，绝知此事要躬行！
+    friend:
+      title: 友人帐
+      subtitle: 记录那些珍贵的友谊，分享彼此的故事
+    about:
+      title: About Me
+      subtitle: 一个热爱生活与技术的普通人！
+    navigation:
+      title: 网站导航
+      subtitle: 收藏的常用网站和工具链接
+    anime:
+      title: 追番
+      subtitle: 记录和分享我喜欢的动漫作品
+    project:
+      title: Projects
+      subtitle: 展示一些个人搭建的项目，搬运工！
+    album:
+      title: Albums
+      subtitle: 记录生活中的美好瞬间，分享我的照片故事
+    music:
+      title: Cloud Music
+      subtitle: 沉浸式享受音乐时光
+  blog:
+    pageSize: 8
+  icp: 萌ICP备20261117号
+  icp_link: https://icp.gov.moe/?keyword=20261117
+user:
+  name: KoBariDev
+  description: Ciallo～(∠・ω<)⌒★
+  site: https://hub.131714.xyz
+  avatar: /profile.png
+  qr_wechat: /WeChat.jpg
+  qr_alipay: /Alipay.jpg
+  sidebar:
+    social:
+    - href: https://github.com/kobaridev
+      ariaLabel: Github
+      title: Github
+      svg: ri:github-line
+    - href: https://space.bilibili.com/1536411565
+      ariaLabel: BiliBili
+      title: BiliBili
+      svg: ri:bilibili-line
+    - href: https://www.douyin.com/user/MS4wLjABAAAAeO0sqJYUgh1a26GkVPtS2yv_IOODjeqvtl4KSjvsntg?from_tab_name=main
+      ariaLabel: Douyin
+      title: Douyin
+      svg: ri:tiktok-line
+    - href: https://weibo.com/u/7579913510
+      title: Weibo
+      ariaLabel: Weibo
+      svg: ri:weibo-fill
+  title_image: /logo.png
+  footer:
+    social:
+    - href: https://github.com/kobaridev
+      ariaLabel: Github
+      title: Github
+      svg: ri:github-line
+    - href: https://space.bilibili.com/1536411565
+      ariaLabel: BiliBili
+      title: BiliBili
+      svg: ri:bilibili-line
+    - href: https://x.com/xzz_ya
+      ariaLabel: X(twitter)
+      title: X(twitter)
+      svg: ri:twitter-line
+    - href: https://t.me/xzz_ya
+      ariaLabel: Telegram
+      title: Telegram
+      svg: ri:telegram-line
+github:
+  owner: kobaridev
+  repo: RyuChan
+  branch: main
+  appId: ''
+  encryptKey: ''
+umami:
+  enable: true
+  baseUrl: https://umami.131714.xyz
+  shareId: jToXL5Z3hnA1gKUw
+  websiteId: 3f9afc6c-f0bd-4734-be15-6d053960d34d
+  timezone: Asia/Shanghai
+comments:
+  enable: true
+  type: twikoo
+  twikoo:
+    envId: https://twikoo.131714.xyz/
+  waline:
+    lang: zh
+    serverURL: https://waline.131714.xyz
+  giscus:
+    repo: kobaridev/gsc
+    repoId: R_kgDOPTM-mA
+    category: General
+    categoryId: DIC_kwDOPTM-mM4CtcFq
+    mapping: pathname
+    lang: zh-CN
+    inputPosition: top
+    reactionsEnabled: '1'
+    emitMetadata: '0'
+    loading: lazy
+music:
+  api: https://meting.mikus.ink/api
+  playlists:
+  - id: '17933567326'
+    name: 我的喜欢
+    server: netease
+  - id: '7039749142'
+    name: 周杰伦
+    server: tencent
+  - id: '7559655733'
+    name: 王力宏
+    server: tencent
+  - id: '17966019560'
+    name: 告五人
+    server: netease
+  - id: 01-zhoujielun
+    name: 周杰伦精选
+    type: custom
+    songs:
+    - title: 晴天
+      artist: 周杰伦
+      cover: https://y.qq.com/music/photo_new/T002R300x300M000000MkMni19ClKG_5.jpg?max_age=2592000
+      url: https://music1.904002.xyz/%E5%91%A8%E6%9D%B0%E4%BC%A6/%E6%99%B4%E5%A4%A9.flac
+      lrc: https://imgbed.904002.xyz/file/music/%E6%AD%8C%E8%AF%8D/%E5%91%A8%E6%9D%B0%E4%BC%A6/%E6%99%B4%E5%A4%A9.lrc
+      duration: 04:29
+    - title: 稻香
+      artist: 周杰伦
+      cover: https://p2.music.126.net/QlP4JZ4cVfVz7X7mV7b0wQ==/109951163880084698.jpg
+      url: https://music.163.com/api/song/url?id=496338470
+      lrc: https://music.163.com/api/song/lyric?id=496338470&lv=1
+      duration: 03:43
+    - title: 夜曲
+      artist: 周杰伦
+      cover: https://p2.music.126.net/nJmVJbVjGjVQmPqYJlVqKw==/109951163668380781.jpg
+      url: https://music.163.com/api/song/url?id=188429
+      lrc: https://music.163.com/api/song/lyric?id=188429&lv=1
+      duration: 03:46
+    - title: 七里香
+      artist: 周杰伦
+      cover: https://p2.music.126.net/8a8X3k7X8V8Z8Z8Z8Z8Z8Z==/109951163880084699.jpg
+      url: https://music.163.com/api/song/url?id=188430
+      lrc: https://music.163.com/api/song/lyric?id=188430&lv=1
+      duration: 04:59
+    - title: 一路向北
+      artist: 周杰伦
+      cover: https://p2.music.126.net/kL5Z9Z9Z9Z9Z9Z9Z9Z9Z9Z==/109951163880084700.jpg
+      url: https://music.163.com/api/song/url?id=188431
+      lrc: https://music.163.com/api/song/lyric?id=188431&lv=1
+      duration: 04:35
+    playlistName: 周杰伦精选
+  - id: 02-gufeng
+    name: 古风精选
+    type: custom
+    songs:
+    - title: 牵丝戏
+      artist: 银临 / Aki阿杰
+      cover: https://p2.music.126.net/xK9Z9Z9Z9Z9Z9Z9Z9Z9Z9Z==/109951163880084701.jpg
+      url: https://music.163.com/api/song/url?id=33819030
+      lrc: https://music.163.com/api/song/lyric?id=33819030&lv=1
+      duration: 04:38
+    - title: 凉凉
+      artist: 杨宗纬 / 张碧晨
+      cover: https://p2.music.126.net/yL0Z9Z9Z9Z9Z9Z9Z9Z9Z9Z==/109951163880084702.jpg
+      url: https://music.163.com/api/song/url?id=515550593
+      lrc: https://music.163.com/api/song/lyric?id=515550593&lv=1
+      duration: 04:52
+    - title: 半壶纱
+      artist: 刘珂矣
+      cover: https://p2.music.126.net/zM1Z9Z9Z9Z9Z9Z9Z9Z9Z9Z==/109951163880084703.jpg
+      url: https://music.163.com/api/song/url?id=417552126
+      lrc: https://music.163.com/api/song/lyric?id=417552126&lv=1
+      duration: 04:21
+    - title: 不染
+      artist: 毛不易
+      cover: https://p2.music.126.net/aN2Z9Z9Z9Z9Z9Z9Z9Z9Z9Z==/109951163880084704.jpg
+      url: https://music.163.com/api/song/url?id=521637187
+      lrc: https://music.163.com/api/song/lyric?id=521637187&lv=1
+      duration: 04:12
+    - title: 寄明月
+      artist: SING女团
+      cover: https://p2.music.126.net/bO3Z9Z9Z9Z9Z9Z9Z9Z9Z9Z==/109951163880084705.jpg
+      url: https://music.163.com/api/song/url?id=81192420
+      lrc: https://music.163.com/api/song/lyric?id=81192420&lv=1
+      duration: 03:52
+    - title: 东风破
+      artist: 周杰伦
+      cover: https://p2.music.126.net/cP4Z9Z9Z9Z9Z9Z9Z9Z9Z9Z==/109951163880084706.jpg
+      url: https://music.163.com/api/song/url?id=188432
+      lrc: https://music.163.com/api/song/lyric?id=188432&lv=1
+      duration: 05:05
+    playlistName: 古风精选
+  - id: 03-acg
+    name: ACG精选
+    type: custom
+    songs:
+    - title: Brave Shine
+      artist: Aimer
+      cover: https://p1.music.126.net/IX2EItaOWNbnY9fO7Tm2CQ==/109951168080741423.jpg
+      url: https://meting.mikus.ink/api?server=netease&type=url&id=32358691
+      lrc: https://meting.mikus.ink/api?server=netease&type=lrc&id=32358691
+      duration: 03:53
+    - title: STYX HELIX
+      artist: MYTH & ROID
+      cover: https://p1.music.126.net/XNabazarlJpjl8yl4tuCfg==/109951171350916152.jpg
+      url: https://meting.mikus.ink/api?server=netease&type=url&id=413961906
+      lrc: https://meting.mikus.ink/api?server=netease&type=lrc&id=413961906
+      duration: 04:51
+    - title: 千本樱
+      artist: 初音ミク
+      cover: https://p2.music.126.net/dQ5Z9Z9Z9Z9Z9Z9Z9Z9Z9Z==/109951163880084707.jpg
+      url: https://music.163.com/api/song/url?id=27687039
+      lrc: https://music.163.com/api/song/lyric?id=27687039&lv=1
+      duration: 03:58
+    - title: Rage Vert
+      artist: 人形兎P
+      cover: https://p2.music.126.net/eR6Z9Z9Z9Z9Z9Z9Z9Z9Z9Z==/109951163880084708.jpg
+      url: https://music.163.com/api/song/url?id=1631868572
+      lrc: https://music.163.com/api/song/lyric?id=1631868572&lv=1
+      duration: 03:37
+    - title: Sparks
+      artist: Yunomi
+      cover: https://p2.music.126.net/fS7Z9Z9Z9Z9Z9Z9Z9Z9Z9Z==/109951163880084709.jpg
+      url: https://music.163.com/api/song/url?id=1502968587
+      lrc: https://music.163.com/api/song/lyric?id=1502968587&lv=1
+      duration: 03:22
+    playlistName: ACG精选
+  - id: 04-quiet
+    name: 民谣治愈
+    type: custom
+    songs:
+    - title: 小半
+      artist: 陈粒
+      cover: https://p1.music.126.net/HQxTggMCB7AHUXN-ZFEtmA==/1371091013186741.jpg
+      url: https://meting.mikus.ink/api?server=netease&type=url&id=421423806
+      lrc: https://meting.mikus.ink/api?server=netease&type=lrc&id=421423806
+      duration: 04:57
+    - title: 走马
+      artist: 陈粒
+      cover: https://p1.music.126.net/VuJFMbXzpAProbJPoXLv7g==/7721870161993398.jpg
+      url: https://meting.mikus.ink/api?server=netease&type=url&id=30431367
+      lrc: https://meting.mikus.ink/api?server=netease&type=lrc&id=30431367
+      duration: 03:55
+    - title: 夜车
+      artist: 曾轶可
+      cover: https://p1.music.126.net/s7Cn8bl21KY7kGiBWMdaFg==/109951163105666561.jpg
+      url: https://meting.mikus.ink/api?server=netease&type=url&id=340376
+      lrc: https://meting.mikus.ink/api?server=netease&type=lrc&id=340376
+      duration: 03:11
+    - title: 后来
+      artist: 刘若英
+      cover: https://p1.music.126.net/eBF7bHnJYBUfOFrJ_7SUfw==/109951163351825356.jpg
+      url: https://meting.mikus.ink/api?server=netease&type=url&id=254574
+      lrc: https://meting.mikus.ink/api?server=netease&type=lrc&id=254574
+      duration: 05:41
+    - title: 喜欢
+      artist: 阿肆
+      cover: https://p1.music.126.net/OOJzEuUh90krY_PHXeWE7Q==/109951173049150195.jpg
+      url: https://meting.mikus.ink/api?server=netease&type=url&id=526464145
+      lrc: https://meting.mikus.ink/api?server=netease&type=lrc&id=526464145
+      duration: 04:10
+    - title: 平凡之路
+      artist: 朴树
+      cover: https://p1.music.126.net/gT8Z9Z9Z9Z9Z9Z9Z9Z9Z9Z==/109951163880084710.jpg
+      url: https://music.163.com/api/song/url?id=415532929
+      lrc: https://music.163.com/api/song/lyric?id=415532929&lv=1
+      duration: 04:46
+    playlistName: 民谣治愈
+anime:
+  bilibili:
+    uid: '1536411565'
+  tmdb:
+    apiKey: 08a6bef260044f70c150251c79f2e476
+    listId: '8556173'
