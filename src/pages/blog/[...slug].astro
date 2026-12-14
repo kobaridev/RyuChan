@@ -85,7 +85,7 @@ const needsKatex = blog.body?.includes("$$") ?? false;
 
     <!-- Categories and tags using PostFilter component -->
     <div class="mb-6" data-pagefind-sort={`date:${new Date(blog.data.pubDate).toISOString()}`}>
-      <PostFilter categories={blog.data.categories} tags={blog.data.tags} indexable />
+      <PostFilter categories={blog.data.categories} tags={blog.data.tags} />
     </div>
 
     <!-- Article Content -->

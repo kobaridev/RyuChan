@@ -2,7 +2,7 @@
 import { t } from "@config";
 import type { PostData } from "@/types/data";
 import { Icon } from "astro-icon/components";
-const { categories = [], tags = [], indexable = false } = Astro.props as PostData & { indexable?: boolean };
+const { categories = [], tags = [] } = Astro.props as PostData;
 ---
 
 <div class="flex flex-wrap items-center gap-2">
@@ -10,7 +10,7 @@ const { categories = [], tags = [], indexable = false } = Astro.props as PostDat
     categories.map((category) => (
       <a href={`/blog/category/${category}`} class="btn btn-xs btn-category">
         <Icon name="lucide:folder" class="w-4 h-4" />
-        <span {...(indexable ? { "data-pagefind-filter": "category" } : {})}>{category}</span>
+        <span>{category}</span>
       </a>
     ))
   }
@@ -18,7 +18,7 @@ const { categories = [], tags = [], indexable = false } = Astro.props as PostDat
     tags.map((tag) => (
       <a href={`/blog/tag/${tag}`} class="btn btn-xs btn-tag">
         <Icon name="lucide:tag" class="w-4 h-4" />
-        <span {...(indexable ? { "data-pagefind-filter": "tag" } : {})}>{tag}</span>
+        <span>{tag}</span>
       </a>
     ))
   }
