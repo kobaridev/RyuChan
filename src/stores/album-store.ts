@@ -5,11 +5,6 @@ import { albums as defaultAlbums } from '@/data/albums'
 import { saveAlbumsToGitHub } from '@/lib/album-service'
 import { toast } from 'sonner'
 
-interface UnsavedChange {
-  type: 'album_update' | 'album_add' | 'album_delete' | 'album_move' | 'photo_add' | 'photo_update' | 'photo_delete' | 'photo_move'
-  albumId: string
-  timestamp: number
-}
 
 interface PendingPhotoEntry {
   file: File

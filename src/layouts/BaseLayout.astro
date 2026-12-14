@@ -25,7 +25,6 @@ const {
   headings = [],
   showTOC = false,
   isIndexed = true,
-  isPostPage = false,
   showSidebar = true,
   showBanner = true,
   needsKatex = false,
@@ -96,9 +95,6 @@ const bannerSubtitle = pageConfig?.subtitle || "";
       (function () {
         const storedTheme = localStorage.getItem("theme");
         const storedBannerMode = localStorage.getItem("banner-mode") || "normal";
-        const prefersDark = window.matchMedia(
-          "(prefers-color-scheme: dark)",
-        ).matches;
         
         let theme;
         if (storedTheme) {

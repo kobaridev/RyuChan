@@ -169,7 +169,7 @@ const initialRandomImage = `${RANDOM_API_URL}?t=${Date.now()}`;
     let deleteSpeed = 50;
     let pauseTime = 2500;
 
-    function typeWriter() {
+    function typewriterTick() {
       const currentText = TYPEWRITER_TEXTS[currentTextIndex];
 
       if (isDeleting) {
@@ -182,11 +182,11 @@ const initialRandomImage = `${RANDOM_API_URL}?t=${Date.now()}`;
         if (currentCharIndex === 0) {
           isDeleting = false;
           currentTextIndex = (currentTextIndex + 1) % TYPEWRITER_TEXTS.length;
-          setTimeout(typeWriter, 300);
+          setTimeout(typewriterTick, 300);
           return;
         }
 
-        setTimeout(typeWriter, deleteSpeed);
+        setTimeout(typewriterTick, deleteSpeed);
       } else {
         typewriterElement.textContent = currentText.substring(
           0,
@@ -197,16 +197,16 @@ const initialRandomImage = `${RANDOM_API_URL}?t=${Date.now()}`;
         if (currentCharIndex === currentText.length) {
           setTimeout(() => {
             isDeleting = true;
-            typeWriter();
+            typewriterTick();
           }, pauseTime);
           return;
         }
 
-        setTimeout(typeWriter, typeSpeed);
+        setTimeout(typewriterTick, typeSpeed);
       }
     }
 
-    setTimeout(typeWriter, 500);
+    setTimeout(typewriterTick, 500);
   });
 </script>
 
@@ -222,7 +222,6 @@ const initialRandomImage = `${RANDOM_API_URL}?t=${Date.now()}`;
     // 配置参数
     const INTERVAL_TIME = 8000; // 轮播间隔 (ms) - 增加间隔减少频繁切换
     const TRANSITION_DURATION = 600; // 切换动画时长 (ms) - 加快动画
-    const PRELOAD_ADVANCE_TIME = 2000; // 提前预加载时间
     
     let timer = null;
     let isAnimating = false;

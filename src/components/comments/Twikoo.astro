@@ -6,8 +6,6 @@ interface Props {
 
 const { envId, lang = "zh-CN" } = Astro.props;
 
-// 判断是否为 Vercel 部署（envId 以 http 开头）
-const isVercel = envId.startsWith("http");
 ---
 
 <div id="tcomment-container">

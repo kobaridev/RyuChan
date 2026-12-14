@@ -4,7 +4,6 @@ import { getAuthToken } from '@/lib/auth'
 import { GITHUB_CONFIG } from '@/consts'
 import {
     readTextFileFromRepo,
-    putFile,
     toBase64Utf8,
     createBlob,
     createTree,
@@ -21,7 +20,7 @@ import { SOCIAL_PRESETS } from './constants'
 
 export function useConfigEditor() {
     const [configContent, setConfigContent] = useState('')
-    const [lastFetchedContent, setLastFetchedContent] = useState<string | null>(null)
+    const [, setLastFetchedContent] = useState<string | null>(null)
     const [isDirty, setIsDirty] = useState(false)
     const [loading, setLoading] = useState(false)
     const [saving, setSaving] = useState(false)
@@ -31,7 +30,7 @@ export function useConfigEditor() {
     const keyInputRef = useRef<HTMLInputElement>(null)
 
     // Image upload state
-    const [uploadingImage, setUploadingImage] = useState(false)
+    const [uploadingImage] = useState(false)
     const [uploadTarget, setUploadTarget] = useState<string>('')
     const imageInputRef = useRef<HTMLInputElement>(null)
     // 缓存待上传图片 { [targetKey]: { file, previewUrl } }
@@ -374,44 +373,7 @@ export function useConfigEditor() {
     }
 
     // 更新自定义歌单的歌曲数据到 musicData
-    const updateCustomPlaylistSongs = (playlistId: string, jsonData: string) => {
-        try {
-            let songs: any[] = []
-            if (jsonData.trim()) {
-                const parsed = JSON.parse(jsonData)
-                songs = parsed.songs || []
-            }
-
-            setMusicData((prev: any) => {
-                const newData = JSON.parse(JSON.stringify(prev || { songs: [], playlistCounts: {}, playlistSongs: {} }))
-
-                // 更新 playlistSongs
-                if (!newData.playlistSongs) newData.playlistSongs = {}
-                newData.playlistSongs[playlistId] = songs
-
-                // 更新 playlistCounts
-                if (!newData.playlistCounts) newData.playlistCounts = {}
-                newData.playlistCounts[playlistId] = songs.length
-
-                // 更新 songs 数组（合并所有歌单的歌曲，去重）
-                const songMap = new Map()
-                Object.values(newData.playlistSongs || {}).forEach(plSongs => {
-                    (plSongs as any[]).forEach(song => {
-                        if (song.url) songMap.set(song.url, song)
-                    })
-                })
-                newData.songs = Array.from(songMap.values())
-
-                return newData
-            })
-
-            setMusicDataDirty(true)
-            setIsDirty(true)
-        } catch (e) {
-            console.error('解析自定义歌单数据失败:', e)
-        }
-    }
-
+    
     const removePlaylistEntry = (index: number) => {
         const playlists = [...(parsedConfig?.music?.playlists || [])]
         const removed = playlists[index]
@@ -482,12 +444,7 @@ export function useConfigEditor() {
         updateConfigValue('music.playlists', playlists)
     }
 
-    const moveSelectedPlaylist = (direction: 'up' | 'down') => {
-        if (selectedPlaylistId) {
-            movePlaylistEntry(selectedPlaylistId, direction)
-        }
-    }
-    // --- End Playlist CRUD ---
+        // --- End Playlist CRUD ---
 
     const handleSave = async () => {
         if (!window.confirm('确定保存配置吗？这将直接推送到 GitHub 仓库。')) {
@@ -548,28 +505,23 @@ export function useConfigEditor() {
                 for (const [target, { file }] of Object.entries(pendingImages)) {
                     toast.loading(`📸 正在处理图片 (${idx}/${totalImages}): ${file.name}...`, { id: toastId })
                     const base64 = await fileToBase64NoPrefix(file)
-                    let path, filename, publicPath
+                    let path, publicPath
 
                     // 处理favicon和profile.png，直接覆盖原文件
                     if (target === 'site.favicon') {
                         path = 'public/favicon.ico'
-                        filename = 'favicon.ico'
                         publicPath = '/favicon.ico'
                     } else if (target === 'user.avatar') {
                         path = 'public/profile.png'
-                        filename = 'profile.png'
                         publicPath = '/profile.png'
                     } else if (target === 'user.title_image') {
                         path = 'public/logo.png'
-                        filename = 'logo.png'
                         publicPath = '/logo.png'
                     } else if (target === 'user.qr_wechat') {
                         path = 'public/WeChat.jpg'
-                        filename = 'WeChat.jpg'
                         publicPath = '/WeChat.jpg'
                     } else if (target === 'user.qr_alipay') {
                         path = 'public/Alipay.jpg'
-                        filename = 'Alipay.jpg'
                         publicPath = '/Alipay.jpg'
                     } else {
                         // 不处理其他图片类型
@@ -729,7 +681,7 @@ export function useConfigEditor() {
             if (!pem.includes('BEGIN') && !pem.includes('PRIVATE')) {
                 throw new Error('无效的密钥格式，请确保选择 .pem 文件')
             }
-            await setPrivateKey(pem)
+            setPrivateKey(pem)
             toast.success('密钥导入成功')
         } catch (e: any) {
             console.error('Key import error:', e)

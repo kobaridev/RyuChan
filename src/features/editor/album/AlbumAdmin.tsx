@@ -69,7 +69,6 @@ export default function AlbumAdmin() {
 
   const [activeTab, setActiveTab] = useState<Tab>('info')
   const [isOpen, setIsOpen] = useState(false)
-  const [photoTab, setPhotoTab] = useState<'add' | 'list'>('list')
   const [deleteConfirm, setDeleteConfirm] = useState(false)
 
   // Icon search
@@ -97,7 +96,6 @@ export default function AlbumAdmin() {
   }
 
   // New photo form state
-  const [newPhotos, setNewPhotos] = useState<{ photo: Photo; file?: File }[]>([])
   const [urlInput, setUrlInput] = useState('')
   const [dragOver, setDragOver] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -113,7 +111,6 @@ export default function AlbumAdmin() {
     if (adminAlbumId) {
       setIsOpen(true)
       setActiveTab('info')
-      setPhotoTab('list')
       setDeleteConfirm(false)
     } else {
       setIsOpen(false)

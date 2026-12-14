@@ -37,7 +37,7 @@ export default function AboutEditCode({ initialCode }: Props) {
   const onChoosePrivateKey = async (file: File) => {
     try {
       const pem = await readFileAsText(file)
-      await setPrivateKey(pem)
+      setPrivateKey(pem)
       toast.success('密钥导入成功')
     } catch (e) {
       toast.error('密钥导入失败')
