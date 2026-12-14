@@ -1,6 +1,6 @@
 'use client'
 
-import { useAuthStore } from '@/components/write/hooks/use-auth'
+import { useAuthStore } from '@/features/editor/hooks/use-auth'
 import { KJUR, KEYUTIL } from 'jsrsasign'
 import { toast } from 'sonner'
 
@@ -20,7 +20,16 @@ function handle422Error(): void {
 }
 
 export function toBase64Utf8(input: string): string {
-	return btoa(unescape(encodeURIComponent(input)))
+	const bytes = new TextEncoder().encode(input)
+	let binary = ''
+	bytes.forEach((b) => { binary += String.fromCharCode(b) })
+	return btoa(binary)
+}
+
+export function fromBase64Utf8(base64: string): string {
+	const binary = atob(base64)
+	const bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0))
+	return new TextDecoder().decode(bytes)
 }
 
 export function signAppJwt(appId: string, privateKeyPem: string): string {
@@ -206,7 +215,7 @@ export async function readTextFileFromRepo(token: string | null | undefined, own
 	const data: any = await res.json()
 	if (Array.isArray(data) || !data.content) return null
 	try {
-		return decodeURIComponent(escape(atob(data.content)))
+		return fromBase64Utf8(data.content)
 	} catch {
 		return atob(data.content)
 	}

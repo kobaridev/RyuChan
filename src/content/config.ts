@@ -29,6 +29,8 @@ const about = defineCollection({
   type: "content",
   schema: z.object({
     title: z.string(),
+    displayName: z.string().optional(),
+    avatar: z.string().optional(),
   }),
 });
 

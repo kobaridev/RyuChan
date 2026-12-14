@@ -6,47 +6,26 @@ import {
   TYPEWRITER_TEXTS,
 } from "@config";
 
-// 统一所有页面都只用配置文件 SITE_PAGES
+// Banner 只显示配置文件 site.pages 里的自定义文本，
+// 不使用页面/文章标题（避免被当作文章标题，也与搜索索引无关）。
+// 文章详情页没有专属配置，沿用 home 的自定义文本 + 打字机。
 const currentPath = Astro.url.pathname;
-let pageKey = "home";
-if (currentPath === "/") {
-  pageKey = "home";
-} else if (currentPath === "/about") {
-  pageKey = "about";
-} else if (
+const isBlogPost =
   currentPath.startsWith("/blog/") &&
   !currentPath.includes("/blog/page/") &&
-  currentPath !== "/blog" &&
   !currentPath.includes("/blog/tag/") &&
-  !currentPath.includes("/blog/category/")
-) {
-  pageKey = "home"; // 博客详情页也用 home 配置
-} else {
-  // 其它页面如 /anime、/friend、/project、/navigation 等
-  pageKey = currentPath.replace(/^\//, "");
-}
-
-const cleanPageKey = pageKey.replace(/\/$/, "");
-const pageConfig =
-  SITE_PAGES[cleanPageKey] ?? SITE_PAGES[pageKey] ?? SITE_PAGES["home"];
-const useLargeFont =
-  pageKey === "home" ||
-  (currentPath.startsWith("/blog/") &&
-    !currentPath.includes("/blog/page/") &&
-    currentPath !== "/blog" &&
-    !currentPath.includes("/blog/tag/") &&
-    !currentPath.includes("/blog/category/"));
-const useTypewriter =
-  pageKey === "home" ||
-  (currentPath.startsWith("/blog/") &&
-    !currentPath.includes("/blog/page/") &&
-    currentPath !== "/blog" &&
-    !currentPath.includes("/blog/tag/") &&
-    !currentPath.includes("/blog/category/"));
+  !currentPath.includes("/blog/category/");
+const isHome = currentPath === "/";
+const pageKey = isHome || isBlogPost
+  ? "home"
+  : currentPath.replace(/^\//, "").replace(/\/$/, "").split("/")[0];
+const pageConfig = SITE_PAGES[pageKey] ?? SITE_PAGES["home"] ?? {};
+const useLargeFont = isHome || isBlogPost;
+const useTypewriter = isHome || isBlogPost;
 const displayTitle = pageConfig.title || "";
 const displaySubtitle = pageConfig.subtitle || "";
-const hasTitle = displayTitle !== undefined && displayTitle !== "";
-const hasSubtitle = displaySubtitle !== undefined && displaySubtitle !== "";
+const hasTitle = displayTitle !== "";
+const hasSubtitle = displaySubtitle !== "";
 
 const bannerHeight = BANNER_HEIGHT;
 
@@ -56,7 +35,7 @@ const RANDOM_API_URL = BANNER_CONFIG?.randomUrl;
 const initialRandomImage = `${RANDOM_API_URL}?t=${Date.now()}`;
 ---
 
-<div id="banner" class="banner">
+<div id="banner" class="banner" data-pagefind-ignore>
   <div class="banner-inner h-full w-full relative overflow-hidden">
     <!-- 背景层：当前显示的图片 -->
     <div 
@@ -83,7 +62,6 @@ const initialRandomImage = `${RANDOM_API_URL}?t=${Date.now()}`;
               {hasTitle && (
                 <div
                   class={`title font-banner ${useLargeFont ? "text-4xl md:text-6xl lg:text-8xl" : "text-3xl md:text-4xl lg:text-6xl"}`}
-                  data-pagefind-ignore
                 >
                   {displayTitle}
                 </div>
@@ -91,10 +69,9 @@ const initialRandomImage = `${RANDOM_API_URL}?t=${Date.now()}`;
               {hasSubtitle && (
                 <div
                   class={`subtitle font-banner ${useLargeFont ? "text-xl md:text-2xl lg:text-4xl" : "text-base md:text-lg lg:text-2xl"}`}
-                  data-pagefind-ignore
                 >
                   {useTypewriter ? (
-                    <span id="typewriter-text" data-pagefind-ignore>{displaySubtitle}</span>
+                    <span id="typewriter-text">{displaySubtitle}</span>
                   ) : (
                     displaySubtitle
                   )}
@@ -169,7 +146,7 @@ const initialRandomImage = `${RANDOM_API_URL}?t=${Date.now()}`;
     let deleteSpeed = 50;
     let pauseTime = 2500;
 
-    function typeWriter() {
+    function typewriterTick() {
       const currentText = TYPEWRITER_TEXTS[currentTextIndex];
 
       if (isDeleting) {
@@ -182,11 +159,11 @@ const initialRandomImage = `${RANDOM_API_URL}?t=${Date.now()}`;
         if (currentCharIndex === 0) {
           isDeleting = false;
           currentTextIndex = (currentTextIndex + 1) % TYPEWRITER_TEXTS.length;
-          setTimeout(typeWriter, 300);
+          setTimeout(typewriterTick, 300);
           return;
         }
 
-        setTimeout(typeWriter, deleteSpeed);
+        setTimeout(typewriterTick, deleteSpeed);
       } else {
         typewriterElement.textContent = currentText.substring(
           0,
@@ -197,16 +174,16 @@ const initialRandomImage = `${RANDOM_API_URL}?t=${Date.now()}`;
         if (currentCharIndex === currentText.length) {
           setTimeout(() => {
             isDeleting = true;
-            typeWriter();
+            typewriterTick();
           }, pauseTime);
           return;
         }
 
-        setTimeout(typeWriter, typeSpeed);
+        setTimeout(typewriterTick, typeSpeed);
       }
     }
 
-    setTimeout(typeWriter, 500);
+    setTimeout(typewriterTick, 500);
   });
 </script>
 
@@ -222,7 +199,6 @@ const initialRandomImage = `${RANDOM_API_URL}?t=${Date.now()}`;
     // 配置参数
     const INTERVAL_TIME = 8000; // 轮播间隔 (ms) - 增加间隔减少频繁切换
     const TRANSITION_DURATION = 600; // 切换动画时长 (ms) - 加快动画
-    const PRELOAD_ADVANCE_TIME = 2000; // 提前预加载时间
     
     let timer = null;
     let isAnimating = false;

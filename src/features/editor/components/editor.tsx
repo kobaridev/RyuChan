@@ -6,7 +6,7 @@ import { useRef } from 'react'
 const defaultText = 'text'
 
 export function WriteEditor() {
-	const { form, updateForm, images, addFiles } = useWriteStore()
+	const { form, updateForm, addFiles } = useWriteStore()
 	const textareaRef = useRef<HTMLTextAreaElement>(null)
 
 	const insertText = (text: string) => {
@@ -14,20 +14,13 @@ export function WriteEditor() {
 		if (!textarea) return
 
 		textarea.focus()
-		// Use execCommand to preserve undo/redo stack
-		const success = document.execCommand('insertText', false, text)
-
-		if (!success) {
-			// Fallback for browsers that don't support execCommand
-			const { selectionStart, selectionEnd, value } = textarea
-			const before = value.substring(0, selectionStart)
-			const after = value.substring(selectionEnd)
-			updateForm({ md: before + text + after })
-			setTimeout(() => {
-				textarea.setSelectionRange(selectionStart + text.length, selectionStart + text.length)
-				textarea.focus()
-			}, 0)
-		}
+		const { selectionStart, selectionEnd } = textarea
+		textarea.setRangeText(text, selectionStart, selectionEnd, 'end')
+		updateForm({ md: textarea.value })
+		setTimeout(() => {
+			textarea.setSelectionRange(selectionStart + text.length, selectionStart + text.length)
+			textarea.focus()
+		}, 0)
 	}
 
 	const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {

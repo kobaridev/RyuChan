@@ -1,4 +1,18 @@
-export default {
+export interface AboutConfig {
+  page: { title: string; subtitle: string };
+  name: string;
+  displayName: string;
+  title: string;
+  description: string[];
+  avatar: string;
+  githubAvatar: string;
+  githubUsername: string;
+  githubRepo: string;
+  links: { href: string; ariaLabel: string; title: string; icon: string }[];
+  techStack: { name: string; icon: string; color: string }[];
+}
+
+const aboutConfig: AboutConfig = {
   'page': {
     'title': 'About Me',
     'subtitle': '一个热爱生活与技术的普通人！'
@@ -98,3 +112,5 @@ export default {
     }
   ]
 }
+
+export default aboutConfig;

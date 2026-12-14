@@ -2,20 +2,18 @@
 
 import { useRef } from 'react'
 import { useAlbumStore } from '@/stores/album-store'
-import { useAuthStore } from '@/components/write/hooks/use-auth'
+import { useAuthStore } from '@/features/editor/hooks/use-auth'
 import { readFileAsText } from '@/lib/file-utils'
 import { toast } from 'sonner'
+import { generateAlbumId, type AlbumItem } from '@/data/albums'
 
-interface Props {
-  albumId: string
-}
-
-export default function PhotoWallToolbar({ albumId }: Props) {
+export default function AlbumToolbar() {
   const {
     isEditMode,
     isSaving,
     toggleEditMode,
     saveAlbums,
+    addAlbum,
     openAdmin,
   } = useAlbumStore()
 
@@ -37,6 +35,20 @@ export default function PhotoWallToolbar({ albumId }: Props) {
     await saveAlbums()
   }
 
+  const handleAddAlbum = () => {
+    const newAlbum: AlbumItem = {
+      id: generateAlbumId(),
+      date: new Date().toISOString().split('T')[0],
+      event: '新相册',
+      title: '',
+      description: '',
+      icon: '📷',
+      photos: [],
+    }
+    addAlbum(newAlbum)
+    openAdmin(newAlbum.id)
+  }
+
   if (!isEditMode) {
     return (
       <button
@@ -44,7 +56,7 @@ export default function PhotoWallToolbar({ albumId }: Props) {
         className="btn btn-sm btn-primary gap-2 rounded-xl font-semibold shadow-lg shadow-primary/20 shrink-0"
       >
         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>
-        编辑照片墙
+        编辑相册
       </button>
     )
   }
@@ -80,15 +92,13 @@ export default function PhotoWallToolbar({ albumId }: Props) {
         >
           {isAuth ? '已导入' : '导入密钥'}
         </button>
-        {albumId && (
-          <button
-            onClick={() => openAdmin(albumId)}
-            className="btn btn-sm btn-outline gap-1 rounded-xl font-semibold"
-          >
-            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-            管理
-          </button>
-        )}
+        <button
+          onClick={handleAddAlbum}
+          className="btn btn-sm btn-outline gap-1 rounded-xl font-semibold"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+          添加
+        </button>
         <button
           onClick={handleSave}
           disabled={isSaving}

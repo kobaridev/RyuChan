@@ -4,12 +4,12 @@ import { Icon } from "astro-icon/components";
 import Card from "@/components/templates/Card.astro";
 import GitHubStats from "@/components/mdx/GitHubStats.astro";
 import { getCollection } from "astro:content";
-import aboutConfig from "@/data/about-config.js";
+import aboutConfig from "@/data/about-config";
 
 const aboutEntries = await getCollection('about');
 const aboutEntry = aboutEntries[0];
 const { Content } = aboutEntry ? await aboutEntry.render() : { Content: null };
-const cfg = aboutConfig.default || aboutConfig;
+const cfg = aboutConfig;
 ---
 
 <BaseLayout title={cfg.page?.title || "About"} isIndexed={false}>

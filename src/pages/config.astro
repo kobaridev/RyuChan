@@ -1,6 +1,6 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
-import { ConfigPage } from '@/components/write/ConfigPage';
+import { ConfigPage } from '@/features/editor/ConfigPage';
 import { MUSIC_CONFIG } from '@/config';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -12,7 +12,7 @@ const configYaml = fs.readFileSync(path.resolve('ryuchan.config.yaml'), 'utf-8')
 ---
 
 <BaseLayout title="站点配置" showSidebar={false} showBanner={false} isIndexed={false}>
-    <script define:vars={{ serverPlaylists, configYaml }}>
+    <script define:vars={{ serverPlaylists, configYaml }} is:inline>
         window.__SERVER_PLAYLISTS__ = JSON.parse(serverPlaylists);
         window.__SERVER_CONFIG__ = configYaml;
     </script>

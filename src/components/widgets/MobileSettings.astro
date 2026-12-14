@@ -164,15 +164,6 @@ const themes = [
         
         updateMobileThemeIcons(newTheme === SITE_THEME.dark);
         
-        // Sync with other toggles if any
-        const allToggles = document.querySelectorAll("[data-theme-toggle]");
-        allToggles.forEach((toggle) => {
-           // Assuming other toggles have similar structure or logic, 
-           // but since we are in mobile settings, we might be the only one active or visible.
-           // If needed, dispatch a custom event or manually update them.
-           // For now, just updating the DOM attribute is enough for styles, 
-           // but icons on other toggles might need refresh if they are visible.
-        });
       });
     }
 

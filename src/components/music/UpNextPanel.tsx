@@ -92,7 +92,7 @@ export default function UpNextPanel({
     if (Number.isInteger(targetIndex)) setDragOverIndex(targetIndex);
   };
 
-  const handlePointerUp = (event: React.PointerEvent<HTMLLIElement>) => {
+  const handlePointerUp = () => {
     const drag = pointerDragRef.current;
     pointerDragRef.current = null;
     if (drag?.active && dragOverIndex !== null && drag.fromIndex !== dragOverIndex) {

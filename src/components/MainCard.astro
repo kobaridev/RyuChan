@@ -51,7 +51,7 @@ const accessibleHelpText = `${helpText}: ${title}`;
         <div class="absolute bottom-4 left-4 right-4 lg:bottom-6 lg:left-6 lg:right-6 flex items-end justify-between gap-4">
           {/* Title */}
           <div class="inline-block bg-black/60 backdrop-blur-md px-4 py-2 rounded-xl border border-white/40 shadow-lg">
-            <h1 class="text-xl sm:text-2xl lg:text-4xl font-bold text-white">{title}</h1>
+            <h1 class="text-xl sm:text-2xl lg:text-4xl font-bold text-white" data-pagefind-meta="title" data-pagefind-weight="10">{title}</h1>
           </div>
 
           {/* Description Button */}
@@ -99,7 +99,7 @@ const accessibleHelpText = `${helpText}: ${title}`;
         <div class="absolute bottom-4 left-4 right-4 lg:bottom-6 lg:left-6 lg:right-6 flex items-end justify-between gap-4">
           {/* Title */}
           <div class="inline-block bg-black/60 backdrop-blur-md px-4 py-2 rounded-xl border border-white/40 shadow-lg">
-            <h1 class="text-xl sm:text-2xl lg:text-4xl font-bold text-white">{title}</h1>
+            <h1 class="text-xl sm:text-2xl lg:text-4xl font-bold text-white" data-pagefind-meta="title" data-pagefind-weight="10">{title}</h1>
           </div>
 
           {/* Description Button */}
@@ -133,7 +133,7 @@ const accessibleHelpText = `${helpText}: ${title}`;
     ) : title ? (
       // No image, no textOverlay - show simple title and description at top
       <div class="pt-6 px-6">
-        <h1 class="text-xl sm:text-2xl lg:text-4xl font-bold">{title}</h1>
+        <h1 class="text-xl sm:text-2xl lg:text-4xl font-bold" data-pagefind-meta="title" data-pagefind-weight="10">{title}</h1>
         {description && <p class="mt-2 text-sm text-base-content/80">{description}</p>}
       </div>
     ) : null

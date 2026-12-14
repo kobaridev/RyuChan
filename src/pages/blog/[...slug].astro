@@ -84,7 +84,7 @@ const needsKatex = blog.body?.includes("$$") ?? false;
     />
 
     <!-- Categories and tags using PostFilter component -->
-    <div class="mb-6">
+    <div class="mb-6" data-pagefind-sort={`date:${new Date(blog.data.pubDate).toISOString()}`}>
       <PostFilter categories={blog.data.categories} tags={blog.data.tags} />
     </div>
 
@@ -95,23 +95,27 @@ const needsKatex = blog.body?.includes("$$") ?? false;
         class="prose prose-sm md:prose-base prose-code:text-base max-w-none text-justify prose-headings:scroll-mt-20 prose-h1:text-2xl md:prose-h1:text-3xl prose-h2:text-xl md:prose-h2:text-2xl prose-h3:text-lg md:prose-h3:text-xl prose-img:rounded-2xl prose-img:mx-auto prose-img:cursor-pointer"
       >
         <Content />
-        <License
-          url={url.toString()}
-          title={blog.data.title}
-          image={blog.data.image}
-          pubDate={blog.data.pubDate}
-          badge={blog.data.badge}
-          categories={blog.data.categories}
-          tags={blog.data.tags}
-          word={remarkPluginFrontmatter.totalCharCount}
-          time={remarkPluginFrontmatter.readingTime}
-        />
+        <div data-pagefind-ignore>
+          <License
+            url={url.toString()}
+            title={blog.data.title}
+            image={blog.data.image}
+            pubDate={blog.data.pubDate}
+            badge={blog.data.badge}
+            categories={blog.data.categories}
+            tags={blog.data.tags}
+            word={remarkPluginFrontmatter.totalCharCount}
+            time={remarkPluginFrontmatter.readingTime}
+          />
+        </div>
       </div>
     </div>
   </MainCard>
 
   <!-- 添加文章导航 -->
-  <PostNavigation prevPost={prevPost} nextPost={nextPost} />
+  <div data-pagefind-ignore>
+    <PostNavigation prevPost={prevPost} nextPost={nextPost} />
+  </div>
 
   <!-- Comments Section -->
   {

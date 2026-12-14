@@ -116,11 +116,11 @@ export async function pushBlog(params: PushBlogParams): Promise<void> {
             sha: mdBlob.sha
         })
 
-        // 如果是编辑模式且文件格式发生了变化，删除原文件
-        if (mode === 'edit' && originalFileFormat && originalFileFormat !== form.fileFormat) {
+        // 编辑模式下 slug 或文件格式变化时，删除原文件，避免留下重复文章
+        if (mode === 'edit' && originalSlug && (originalSlug !== form.slug || (originalFileFormat && originalFileFormat !== form.fileFormat))) {
             // 在Git中，删除文件是通过添加一个sha为null的条目来实现的
             treeItems.push({
-                path: `src/content/blog/${form.slug}.${originalFileFormat}`,
+                path: `src/content/blog/${originalSlug}.${originalFileFormat || form.fileFormat}`,
                 mode: '100644',
                 type: 'blob',
                 sha: null // 空sha表示删除文件
@@ -139,7 +139,7 @@ export async function pushBlog(params: PushBlogParams): Promise<void> {
         toast.success(`🎉 ${mode === 'edit' ? '更新' : '发布'}成功！更改已推送到仓库`, {
             id: toastId,
             duration: 5000,
-            description: 'GitHub Actions 将会自动部署您的站点，请稍候。'
+            description: '平台将自动构建部署您的站点，请稍候。'
         })
     } catch (error: any) {
         console.error(error)

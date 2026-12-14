@@ -35,7 +35,7 @@ function sleep(ms) {
  * @param {string} server 平台来源 netease | tencent
  */
 async function fetchPlaylistSongs(apiBase, playlistId, server = 'netease') {
-  const base = (apiBase || 'https://meting.mikus.ink/api').replace(/\/+$/, '');
+  const base = (apiBase || 'https://meting.sdcom.top/api').replace(/\/+$/, '');
   const apiUrl = `${base}?server=${encodeURIComponent(server || 'netease')}&type=playlist&id=${encodeURIComponent(playlistId)}`;
   log(`  🎵 Fetching playlist ${playlistId} (${server}) via ${base}...`);
   try {
@@ -325,7 +325,7 @@ async function fetchMusicDuration() {
       log('Could not load config, using defaults');
     }
 
-    const apiBase = (config?.music?.api || 'https://meting.mikus.ink/api').replace(/\/+$/, '');
+    const apiBase = (config?.music?.api || 'https://meting.sdcom.top/api').replace(/\/+$/, '');
     const playlists = config?.music?.playlists || [];
 
     if (playlists.length === 0) {

@@ -1,12 +1,12 @@
 ---
 import BaseLayout from "@layouts/BaseLayout.astro";
-import AlbumGrid from "@components/admin/AlbumGrid";
-import AlbumAdmin from "@components/admin/AlbumAdmin";
-import AlbumToolbar from "@components/admin/AlbumToolbar";
+import AlbumGrid from "@/features/editor/album/AlbumGrid";
+import AlbumAdmin from "@/features/editor/album/AlbumAdmin";
+import AlbumToolbar from "@/features/editor/album/AlbumToolbar";
 import { Icon } from "astro-icon/components";
 ---
 
-<BaseLayout title="相册集" description="记录生活中的美好瞬间">
+<BaseLayout title="相册集" description="记录生活中的美好瞬间" isIndexed={false}>
   <div class="mb-8">
     <div class="flex items-center justify-between mb-4">
       <h1 class="text-3xl md:text-4xl font-bold flex items-center gap-3">
