@@ -66,7 +66,7 @@ pnpm run search:clean     # 清理搜索索引
 1. 用户导入 GitHub App 的 `.pem` 私钥文件
 2. `src/lib/github-client.ts` 使用 `jsrsasign` 签发 JWT，换取 Installation Token
 3. Token 缓存在 sessionStorage，PEM 经 AES-256 加密后缓存
-4. `src/lib/auth.ts` 封装认证流程，`src/components/write/hooks/use-auth.ts` (zustand) 管理客户端认证状态
+4. `src/lib/auth.ts` 封装认证流程，`src/features/editor/hooks/use-auth.ts` (zustand) 管理客户端认证状态
 5. 文件读写通过 GitHub Contents API (`putFile` / `readTextFileFromRepo`)，相册等批量操作用 Git Trees API；写入路径都是仓内路径（文章 `src/content/blog/`、配图 `public/images/`、数据 `src/data/*`、配置 `ryuchan.config.yaml`）
 
 ### 目录约定
@@ -75,7 +75,9 @@ pnpm run search:clean     # 清理搜索索引
 |------|------|
 | `src/content/blog/` | 博客文章 (.md/.mdx)，由 Astro Content Collections 管理 |
 | `src/pages/` | Astro 页面路由 |
-| `src/components/` | 组件。`write/` = React 管理页面，`admin/` = 相册/照片管理，`mdx/` = MDX 专用组件，`widgets/` = 通用 UI 组件 |
+| `src/components/` | 展示组件。`mdx/` = MDX 专用组件，`widgets/` = 通用 UI 组件，`templates/` = 卡片模板 |
+| `src/features/editor/` | 在线编辑器（React）：写作/配置/友链/导航/项目/关于编辑 + `album/` 相册管理，自带 hooks/services/stores |
+| `src/features/music/` | 全局播放器逻辑（global-audio.js，单例） |
 | `src/layouts/` | 页面布局 (BaseLayout.astro) |
 | `src/lib/` | 工具库：GitHub API 客户端、认证、frontmatter 解析、相册服务等 |
 | `src/data/` | 静态数据 (YAML/JSON/TS)，如导航、友链、项目、相册、音乐（含 `music-custom/` 自定义歌单） |
