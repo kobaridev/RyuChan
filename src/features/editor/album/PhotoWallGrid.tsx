@@ -27,7 +27,7 @@ const VARIANT_DIMENSIONS: Record<string, { w: number; h: number }> = {
   '9x16': { w: 360, h: 640 },
 }
 
-function PhotoImage({ photo }: { photo: Photo }) {
+function PhotoImage({ photo, onOpen }: { photo: Photo; onOpen: () => void }) {
   const [error, setError] = useState(false)
   const [loaded, setLoaded] = useState(false)
   const [attempt, setAttempt] = useState(0)
@@ -54,8 +54,7 @@ function PhotoImage({ photo }: { photo: Photo }) {
       )}
       <a
         href={photo.src}
-        data-fancybox="gallery"
-        data-caption={photo.title || ''}
+        onClick={(e) => { e.preventDefault(); onOpen() }}
         className="block w-full h-full"
       >
         <img
@@ -160,42 +159,41 @@ export default function PhotoWallGrid({ initialAlbum, event }: Props) {
     return () => window.removeEventListener('resize', update)
   }, [])
 
-  // Fancybox lifecycle: bind after render, cleanup on unmount
-  const gridRef = useRef<HTMLDivElement>(null)
+  // 灯箱直接喂全部照片数据（不依赖网格挂载了多少），Fancybox 只按需
+  // 加载当前及相邻幻灯片，翻页即滚动加载，图片再多也不全量解码
+  const openLightbox = useCallback((startIndex: number) => {
+    Fancybox.show(
+      photos.map((photo) => ({
+        src: photo.src,
+        thumbSrc: photo.src,
+        caption: photo.title || '',
+        type: 'image' as const,
+      })),
+      {
+        startIndex,
+        Hash: false,
+        Toolbar: {
+          display: {
+            left: ['infobar'],
+            middle: [
+              'zoomIn',
+              'zoomOut',
+              'toggle1to1',
+              'rotateCCW',
+              'rotateCW',
+              'flipX',
+              'flipY',
+            ],
+            right: ['slideshow', 'thumbs', 'close'],
+          },
+        },
+      } as any
+    )
+  }, [photos])
 
-  // Destroy only on component unmount, never during photos re-renders
   useEffect(() => {
     return () => { Fancybox.destroy() }
   }, [])
-
-  useEffect(() => {
-    if (!gridRef.current || photos.length === 0) return
-
-    Fancybox.bind(gridRef.current, '[data-fancybox]', {
-      Hash: false,
-      Toolbar: {
-        display: {
-          left: ['infobar'],
-          middle: [
-            'zoomIn',
-            'zoomOut',
-            'toggle1to1',
-            'rotateCCW',
-            'rotateCW',
-            'flipX',
-            'flipY',
-          ],
-          right: ['slideshow', 'thumbs', 'close'],
-        },
-      },
-    } as any)
-
-    return () => {
-      if (gridRef.current) {
-        Fancybox.unbind(gridRef.current)
-      }
-    }
-  }, [photos])
 
   // 增量渲染：图片再多也只挂载靠近视口的一部分，避免全量 DOM + 原图
   // 解码把内存打爆（移动端崩溃主因）
@@ -234,7 +232,7 @@ export default function PhotoWallGrid({ initialAlbum, event }: Props) {
           )}
         </div>
       ) : (
-        <div ref={gridRef} id="photo-wall-grid" className="flex gap-4 items-start">
+        <div id="photo-wall-grid" className="flex gap-4 items-start">
           {cols.map((colPhotos, colIdx) => (
             <div key={colIdx} className="flex-1 min-w-0 flex flex-col gap-4">
               {colPhotos.map((photo, row) => {
@@ -248,7 +246,7 @@ export default function PhotoWallGrid({ initialAlbum, event }: Props) {
                       className="w-full relative overflow-hidden bg-base-200"
                       style={{ aspectRatio: VARIANT_RATIO[photo.variant] || '1 / 1' }}
                     >
-                      <PhotoImage photo={photo} />
+                      <PhotoImage photo={photo} onOpen={() => openLightbox(idx)} />
                     </div>
 
                     <div className="p-5">
