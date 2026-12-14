@@ -6,7 +6,6 @@ import {
   SITE_LANGUAGE,
   SITE_THEME,
   umamiConfig,
-  SITE_PAGES,
 } from "@config";
 import { ClientRouter } from "astro:transitions";
 import ElementCrossing from "astro-vtbot/components/ElementCrossing.astro";
@@ -30,11 +29,6 @@ const {
   needsKatex = false,
 } = Astro.props;
 
-// 根据当前路径从配置中获取 Banner 内容
-const currentPath = Astro.url.pathname.replace("/", "") || "home";
-const pageConfig = SITE_PAGES?.[currentPath];
-const bannerTitle = pageConfig?.title || title || "";
-const bannerSubtitle = pageConfig?.subtitle || "";
 ---
 
 <!doctype html>
@@ -132,7 +126,7 @@ const bannerSubtitle = pageConfig?.subtitle || "";
     class="flex flex-col min-h-screen bg-[var(--banner-wave-bg)]"
     {...isIndexed ? { "data-pagefind-body": true } : {}}
   >
-    {showBanner && <Banner title={bannerTitle} subtitle={bannerSubtitle} />}
+    {showBanner && <Banner />}
     <Navbar />
     <div class={`max-w-blog mx-auto w-full flex-grow page-content-animate ${showBanner ? 'mt-8' : 'mt-24'}`}>
       <div
