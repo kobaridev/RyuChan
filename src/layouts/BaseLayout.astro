@@ -125,7 +125,7 @@ const {
   <body class="flex flex-col min-h-screen bg-[var(--banner-wave-bg)]">
     {showBanner && <Banner />}
     <Navbar />
-    <div class={`max-w-blog mx-auto w-full flex-grow page-content-animate ${showBanner ? 'mt-8' : 'mt-24'}`}>
+    <div class={`max-w-blog mx-auto w-full flex-grow ${showBanner ? 'mt-8' : 'mt-24'}`}>
       <div
         class={`grid grid-cols-1 ${showSidebar ? "md:grid-cols-5 lg:grid-cols-4" : ""} gap-4 px-4 pb-4 h-full`}
       >

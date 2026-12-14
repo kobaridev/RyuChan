@@ -1672,3 +1672,37 @@ body.am-fullscreen-open footer {
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+/* 页面切换：统一 View Transition 动画（替代与 ClientRouter 打架的 page-content-animate） */
+::view-transition-old(root) {
+  animation: vt-fade-out 0.18s cubic-bezier(0.4, 0, 1, 1) both;
+}
+::view-transition-new(root) {
+  animation: vt-fade-in-up 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes vt-fade-out {
+  to { opacity: 0; }
+}
+@keyframes vt-fade-in-up {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+/* 文章封面共享元素 morph：移动/桌面两份 DOM 只给当前断点可见的那份命名，避免重名导致过渡失效 */
+@media (max-width: 1023px) {
+  .post-cover-mobile { view-transition-name: var(--vt-cover); }
+}
+@media (min-width: 1024px) {
+  .post-cover-desktop { view-transition-name: var(--vt-cover); }
+}
+.post-cover-article { view-transition-name: var(--vt-cover); }
+::view-transition-group(*) {
+  animation-duration: 0.32s;
+  animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root),
+  ::view-transition-group(*) {
+    animation: none;
+  }
+}
