@@ -254,7 +254,7 @@ export function WriteEditor() {
 						type='button'
 						title='插入 MDX 组件'
 						aria-label='插入 MDX 组件'
-						className='flex h-8 items-center gap-1 rounded-lg px-2 text-sm transition-colors hover:bg-black/5 dark:hover:bg-white/10'
+						className='flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-2 text-sm transition-colors hover:bg-black/5 dark:hover:bg-white/10'
 						onMouseDown={e => e.preventDefault()}
 						onClick={e => {
 							const rect = e.currentTarget.getBoundingClientRect()
