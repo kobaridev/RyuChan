@@ -107,7 +107,7 @@ export function WriteActions() {
 			/>
 			<input ref={mdInputRef} type='file' accept='.md' className='hidden' onChange={handleMdFileChange} />
 
-			<ul className='flex items-center justify-end gap-2 px-4 md:px-6 pt-24 pb-2 max-w-[1400px] mx-auto w-full'>
+			<ul className='flex items-center justify-end gap-2 px-4 md:px-6 pt-[5.25rem] pb-2 max-w-[1400px] mx-auto w-full'>
 				{mode === 'edit' && (
 					<>
 						<motion.div initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }} className='flex items-center gap-2'>
