@@ -7,7 +7,7 @@ const { city = "上海", latitude = 31.23, longitude = 121.47 } = WEATHER_CONFIG
 
 <div class="card-base bg-base-100 rounded-2xl shadow-lg border border-base-200 p-3 mb-4">
   <div class="flex items-center justify-between mb-2">
-    <div class="font-bold transition text-lg text-base-content relative ml-4 before:w-1 before:h-4 before:rounded-md before:bg-primary before:absolute before:left-[-16px] before:top-[5.5px]">
+    <div class="weather-place font-bold transition text-lg text-base-content relative ml-4 before:w-1 before:h-4 before:rounded-md before:bg-primary before:absolute before:left-[-16px] before:top-[5.5px]">
       天气
     </div>
     <button
@@ -53,12 +53,14 @@ const { city = "上海", latitude = 31.23, longitude = 121.47 } = WEATHER_CONFIG
   }
 
   function renderWeather(el: HTMLElement, d: WeatherData) {
+    const title = el.closest(".card-base")?.querySelector(".weather-place");
+    if (title) title.textContent = d.place;
     el.innerHTML = `
       <div class="flex items-baseline gap-2">
         <span class="text-3xl font-bold text-base-content">${Math.round(d.temp)}°C</span>
         <span class="font-semibold opacity-80">${WEATHER_TEXT[d.code] || ""}</span>
       </div>
-      <p class="text-sm opacity-60 mt-1">📍 ${d.place} · 体感 ${Math.round(d.feels)}°C · 湿度 ${d.humidity}% · 风速 ${d.wind} km/h</p>`;
+      <p class="text-sm opacity-60 mt-1">体感 ${Math.round(d.feels)}°C · 湿度 ${d.humidity}% · 风速 ${d.wind} km/h</p>`;
   }
 
   // 逆地理编码：经纬度 → 城市/区名（OpenStreetMap Nominatim，免 key）
