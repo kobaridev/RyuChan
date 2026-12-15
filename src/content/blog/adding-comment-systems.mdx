@@ -1,21 +1,25 @@
 ---
 slug: adding-comment-systems
-title: Adding Comment Systems to RyuChan
-description: A comprehensive guide on how to integrate the Waline comment system into
-  your RyuChan blog
+title: 为 RyuChan 添加评论系统
+description: 集中配置 Giscus 与 Waline 评论
 pubDate: 2025-04-15T00:00
 image: /image/image4.webp
-badge: Comment
+badge: 评论
 draft: false
 categories:
-- Documentation
+- 文档
 tags:
-- RyuChan
-- Comments
+- 评论
 - Waline
-- Astro
+- Giscus
+- 配置
 ---
-## Introduction
+import Info from "../../components/mdx/Info.astro";
+import Warning from "../../components/mdx/Warning.astro";
+import Success from "../../components/mdx/Success.astro";
+import Collapse from "../../components/mdx/Collapse.astro";
+
+## 介绍
 
 RyuChan 博客现已支持通过配置文件集中管理评论系统，无需在页面手动引入组件或硬编码参数，只需在 `ryuchan.config.yaml` 中配置即可。
 
@@ -56,20 +60,28 @@ comments:
 - `type: giscus/waline/none` 控制评论系统类型，**同一时间只会启用一个**。
 - 详细参数请参考各自官方文档。
 
+<Warning>同一时间只会启用一个评论系统，切换时只需改 `type` 字段，不要同时配置两套并期望它们一起显示。</Warning>
+
 ### 步骤 2：自动渲染，无需手动引入
 
 你无需在页面或模板中手动引入 `<Giscus />` 或 `<Waline />` 组件，Ryuchan 已自动根据配置渲染对应评论系统。只需专注于内容创作和配置维护。
+
+<Info>评论组件会根据配置自动渲染到文章页底部，页面模板里不需要做任何改动。</Info>
 
 ### 步骤 3：切换或禁用评论系统
 
 - 切换评论系统：只需修改 `type` 字段为 `giscus` 或 `waline`，保存后自动生效。
 - 禁用评论系统：将 `enable` 设为 `false` 即可。
 
+<Success>配置保存后重新构建部署，评论区就会出现在文章页底部。</Success>
+
 ---
 
 ## 进阶：自定义 Waline 组件
 
 如需自定义 Waline 组件样式或参数，可参考如下代码（已内置于 RyuChan）：
+
+<Collapse title="展开查看：内置 Waline 组件代码">
 
 ```astro
 ---
@@ -116,6 +128,8 @@ const {
   #waline-container { margin-top: 2rem; margin-bottom: 2rem; }
 </style>
 ```
+
+</Collapse>
 
 ---
 

@@ -1,0 +1,261 @@
+---
+slug: markdown-style-guide
+title: Markdown 语法指南
+description: Astro 写作常用的 Markdown 语法速览
+pubDate: Jul 01 2024
+image: /image/image3.webp
+badge: Markdown
+draft: false
+categories:
+- 文档
+- 示例
+tags:
+- Markdown
+- 语法
+- 排版
+---
+import Info from "../../components/mdx/Info.astro";
+import Kbd from "../../components/mdx/Kbd.astro";
+
+下面是一些在 Astro 中写 Markdown 内容时常用的基础语法示例。
+
+<Info>每一节都先给出写法（语法），再给出实际渲染效果（输出），对照着看最容易懂。</Info>
+
+## 标题
+
+下面的 HTML `<h1>`—`<h6>` 元素代表六个级别的章节标题。`<h1>` 是最高级别，`<h6>` 是最低级别。
+
+# H1
+
+## H2
+
+### H3
+
+#### H4
+
+##### H5
+
+###### H6
+
+## 段落
+
+这是一段示例段落文字，用来演示正文排版的效果。段落之间用空行分隔，行高与字距会由主题统一处理，作者只需要专注于内容本身，不必关心每一行的具体样式。好的排版应该让读者把注意力放在文字上，而不是注意到排版的存在。
+
+这是第二段示例文字。无论是长文还是短记，段落都是组织内容的基本单位，适当分段能让阅读节奏更舒服。
+
+## 图片
+
+#### 语法
+
+```markdown
+![替代文本](./full/or/relative/path/of/image)
+```
+
+#### 输出
+
+![博客占位图](/logo.png)
+
+## 引用
+
+引用元素表示引自其他来源的内容，可以带出处说明，出处必须放在 `footer` 或 `cite` 元素中，也可以包含行内修改，例如注释与缩写。
+
+### 无出处的引用
+
+#### 语法
+
+```markdown
+> 这是一段被引用的文字。
+> **注意**，引用块内部可以使用 _Markdown 语法_。
+```
+
+#### 输出
+
+> 这是一段被引用的文字。
+> **注意**，引用块内部可以使用 _Markdown 语法_。
+
+### 带出处的引用
+
+#### 语法
+
+```markdown
+> 不要用共享内存来通信，要用通信来共享内存。<br>
+> — <cite>Rob Pike[^1]</cite>
+```
+
+#### 输出
+
+> 不要用共享内存来通信，要用通信来共享内存。<br />
+> — <cite>Rob Pike[^1]</cite>
+
+[^1]: 上面的引言摘自 Rob Pike 在 2015 年 11 月 18 日 Gopherfest 上的[演讲](https://www.youtube.com/watch?v=PAAkCSZUG1c)。
+
+## 表格
+
+#### 语法
+
+```markdown
+| 斜体      | 粗体     | 代码   |
+| --------- | -------- | ------ |
+| _斜体_    | **粗体** | `code` |
+```
+
+#### 输出
+
+| 斜体      | 粗体     | 代码   |
+| --------- | -------- | ------ |
+| _斜体_    | **粗体** | `code` |
+
+## 代码块
+
+#### 语法
+
+在新的一行写 3 个反引号 ``` 开始代码块，写完代码后再用一行 3 个反引号结束；如果要高亮某种语言的语法，在前 3 个反引号后写一个语言名，例如 html、javascript、css、markdown、typescript、txt、bash。
+
+````markdown
+```cpp
+#include <bits/stdc++.h>
+using namespace std;
+const int N = 1e5 + 5;
+int n, k, a[N];
+long long ans;
+vector<int> v[N];
+int main()
+{
+    scanf("%d%d", &n, &k);
+    for (int i = 1; i <= n; i++)
+    {
+        scanf("%d", &a[i]);
+        v[i % k].push_back(a[i]);
+    }
+    for (int i = 0; i < k; i++)
+        sort(v[i].rbegin(), v[i].rend());
+    for (int i = 0; i < k; i++)
+    {
+        for (int j = 0; j + 1 < v[i].size(); j += 2)
+        {
+            ans += v[i][j] + v[i][j + 1];
+        }
+    }
+    printf("%lld\n", ans);
+    return 0;
+}
+```
+
+````
+
+#### 输出
+
+```cpp
+#include <bits/stdc++.h>
+using namespace std;
+const int N = 1e5 + 5;
+int n, k, a[N];
+long long ans;
+vector<int> v[N];
+int main()
+{
+    scanf("%d%d", &n, &k);
+    for (int i = 1; i <= n; i++)
+    {
+        scanf("%d", &a[i]);
+        v[i % k].push_back(a[i]);
+    }
+    for (int i = 0; i < k; i++)
+        sort(v[i].rbegin(), v[i].rend());
+    for (int i = 0; i < k; i++)
+    {
+        for (int j = 0; j + 1 < v[i].size(); j += 2)
+        {
+            ans += v[i][j] + v[i][j + 1];
+        }
+    }
+    printf("%lld\n", ans);
+    return 0;
+}
+```
+
+## 列表类型
+
+### 有序列表
+
+#### 语法
+
+```markdown
+1. 第一项
+2. 第二项
+3. 第三项
+```
+
+#### 输出
+
+1. 第一项
+2. 第二项
+3. 第三项
+
+### 无序列表
+
+#### 语法
+
+```markdown
+- 列表项
+- 另一项
+- 再来一项
+```
+
+#### 输出
+
+- 列表项
+- 另一项
+- 再来一项
+
+### 嵌套列表
+
+#### 语法
+
+```markdown
+- 水果
+  - 苹果
+  - 橙子
+  - 香蕉
+- 乳制品
+  - 牛奶
+  - 奶酪
+```
+
+#### 输出
+
+- 水果
+  - 苹果
+  - 橙子
+  - 香蕉
+- 乳制品
+  - 牛奶
+  - 奶酪
+
+## 其他元素
+
+#### 语法
+
+```markdown
+<abbr title="Graphics Interchange Format">GIF</abbr> 是一种位图图像格式。
+
+H<sub>2</sub>O
+
+X<sup>n</sup> + Y<sup>n</sup> = Z<sup>n</sup>
+
+按 <kbd>CTRL</kbd>+<kbd>ALT</kbd>+<kbd>Delete</kbd> 结束会话。
+
+大多数<mark>蝾螈</mark>是夜行性的，以昆虫、蠕虫和其他小动物为食。
+```
+
+#### 输出
+
+<abbr title="Graphics Interchange Format">GIF</abbr> 是一种位图图像格式。
+
+H<sub>2</sub>O
+
+X<sup>n</sup> + Y<sup>n</sup> = Z<sup>n</sup>
+
+按 <Kbd>CTRL</Kbd> + <Kbd>ALT</Kbd> + <Kbd>Delete</Kbd> 结束会话。
+
+大多数<mark>蝾螈</mark>是夜行性的，以昆虫、蠕虫和其他小动物为食。

@@ -1,0 +1,114 @@
+---
+slug: mathematics-examples
+title: Markdown 中的数学公式
+description: 用 LaTeX 在 Markdown 中渲染数学公式
+pubDate: 2025-05-31T00:00
+image: /image/image5.webp
+badge: 公式
+draft: false
+categories:
+- 文档
+- 示例
+tags:
+- 公式
+- LaTeX
+- 数学
+---
+import Info from "../../components/mdx/Info.astro";
+import Success from "../../components/mdx/Success.astro";
+import Collapse from "../../components/mdx/Collapse.astro";
+
+本文用于测试在 Markdown 中使用 `$$` 分隔符渲染数学公式的效果。
+
+<Info>行内公式用单个 `$` 包裹，独立成行的公式用 `$$` 包裹，内部写 LaTeX 语法即可。</Info>
+
+## 基础代数
+
+先从几个基础的代数表达式开始。
+
+一元二次方程的求根公式为：
+$$x = \frac{-b \pm \sqrt{b^2-4ac}}{2a}$$
+
+一个简单的一次方程：
+$$y = mx + c$$
+
+二项式平方的展开：
+$$(a+b)^2 = a^2 + 2ab + b^2$$
+
+---
+
+## 微积分
+
+下面是微积分中的一些常见表达式。
+
+导数的极限定义：
+$$f'(x) = \lim_{h \to 0} \frac{f(x+h) - f(x)}{h}$$
+
+定积分：
+$$\int_{a}^{b} f(x) dx$$
+
+$e^x$ 在 $x=0$ 处的泰勒级数展开：
+$$e^x = \sum_{n=0}^{\infty} \frac{x^n}{n!} = 1 + x + \frac{x^2}{2!} + \frac{x^3}{3!} + \cdots$$
+
+---
+
+## 三角函数
+
+几个基础的三角恒等式。
+
+毕达哥拉斯恒等式：
+$$\sin^2\theta + \cos^2\theta = 1$$
+
+正弦的和角公式：
+$$\sin(\alpha + \beta) = \sin\alpha\cos\beta + \cos\alpha\sin\beta$$
+
+欧拉公式：
+$$e^{i\theta} = \cos\theta + i\sin\theta$$
+
+---
+
+## 统计与概率
+
+统计与概率中常用的公式。
+
+一组数 $x_1, x_2, \ldots, x_n$ 的均值（$\mu$）公式：
+$$\mu = \frac{1}{n} \sum_{i=1}^{n} x_i$$
+
+正态分布的概率密度函数：
+$$f(x | \mu, \sigma^2) = \frac{1}{\sqrt{2\pi\sigma^2}} e^{-\frac{(x-\mu)^2}{2\sigma^2}}$$
+
+贝叶斯定理：
+$$P(A|B) = \frac{P(B|A)P(A)}{P(B)}$$
+
+---
+
+## 线性代数
+
+线性代数中的例子。
+
+一个 2x2 矩阵：
+$$A = \begin{pmatrix} a & b \\ c & d \end{pmatrix}$$
+
+2x2 矩阵的行列式：
+$$\det(A) = ad - bc$$
+
+两个矩阵 A 与 B 的乘积：
+$$C = AB$$
+
+---
+
+## 物理
+
+两个著名的物理方程。
+
+<Collapse title="展开查看：质能方程与牛顿第二定律">
+
+爱因斯坦的质能等价关系：
+$$E = mc^2$$
+
+牛顿第二定律：
+$$F = ma$$
+
+</Collapse>
+
+<Success>以上公式如果都能正确渲染，说明数学公式的支持已经就绪。</Success>
