@@ -176,6 +176,14 @@ const {
       // 滚动入场动画
       function initReveal() {
         const els = document.querySelectorAll(".reveal:not(.revealed)");
+        if (sessionStorage.getItem("ryuchan-revealed")) {
+          els.forEach((el) => {
+            el.style.transition = "none";
+            el.classList.add("revealed");
+          });
+          return;
+        }
+        if (els.length) sessionStorage.setItem("ryuchan-revealed", "1");
         if (!("IntersectionObserver" in window)) {
           els.forEach((el) => el.classList.add("revealed"));
           return;

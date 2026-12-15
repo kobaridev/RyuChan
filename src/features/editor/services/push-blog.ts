@@ -7,6 +7,24 @@ import { getFileExt, formatDateTimeLocal } from '@/lib/utils'
 import { toast } from 'sonner'
 import { stringifyFrontmatter } from '@/lib/frontmatter'
 
+// MDX 组件自动 import：写作时直接用 <Info> 等标签，发布时自动补齐缺失的 import
+const MDX_COMPONENTS = [
+    'Collapse', 'Diff', 'Error', 'FeatureCard', 'FriendCard', 'GitHubStats',
+    'Info', 'Kbd', 'LinkCard', 'NavigationCard', 'ProjectCard',
+    'RepositoryCard', 'Showcase', 'Success', 'TimeLine', 'TocCollapse', 'Warning'
+]
+
+export function injectMdxImports(md: string): string {
+    const used = MDX_COMPONENTS.filter(name => new RegExp(`<${name}[\\s/>]`).test(md))
+    const missing = used.filter(name => !new RegExp(`import\\s+${name}\\s+from`).test(md))
+    if (!missing.length) return md
+    const imports = missing
+        .map(name => `import ${name} from "../../components/mdx/${name}.astro";`)
+        .join('\n')
+    return `${imports}\n\n${md}`
+}
+
+
 export type PushBlogParams = {
     form: PublishForm
     cover?: ImageItem | null
@@ -105,7 +123,8 @@ export async function pushBlog(params: PushBlogParams): Promise<void> {
             categories: form.categories,
             badge: form.badge
         }
-        const finalContent = stringifyFrontmatter(frontmatter, mdToUpload)
+        const body = form.fileFormat === 'mdx' ? injectMdxImports(mdToUpload) : mdToUpload
+        const finalContent = stringifyFrontmatter(frontmatter, body)
 
         toast.loading('📝 正在生成文章内容...', { id: toastId })
         const mdBlob = await createBlob(token, GITHUB_CONFIG.OWNER, GITHUB_CONFIG.REPO, toBase64Utf8(finalContent), 'base64')

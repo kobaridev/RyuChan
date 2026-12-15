@@ -15,7 +15,7 @@ type WritePageProps = {
 }
 
 export default function WritePage({ categories = [] }: WritePageProps) {
-    const { form, cover, reset } = useWriteStore()
+    const { form, cover, reset, loading } = useWriteStore()
     const { isPreview, closePreview } = usePreviewStore()
     const [slug, setSlug] = useState<string | null>(null)
 
@@ -65,12 +65,30 @@ export default function WritePage({ categories = [] }: WritePageProps) {
                 <WritePreview form={form} coverPreviewUrl={coverPreviewUrl} onClose={closePreview} slug={slug || undefined} />
             ) : (
                 <>
-                    <div className='flex flex-col md:flex-row h-full justify-center gap-6 px-4 md:px-6 pt-24 pb-12'>
-                        <WriteEditor />
-                        <WriteSidebar categories={categories} />
-                    </div>
-
                     <WriteActions />
+                    {loading && slug ? (
+                        <div className='flex flex-col md:flex-row h-full justify-center gap-6 px-4 md:px-6 pt-2 pb-12 animate-pulse' aria-label='正在加载文章'>
+                            <div className='flex-1 max-w-3xl space-y-4 rounded-3xl bg-base-100 p-6 shadow-sm'>
+                                <div className='h-10 w-2/3 rounded-xl bg-base-200' />
+                                <div className='h-4 w-1/3 rounded-lg bg-base-200' />
+                                <div className='space-y-3 pt-4'>
+                                    {[...Array(8)].map((_, i) => (
+                                        <div key={i} className='h-4 rounded-lg bg-base-200' style={{ width: `${92 - (i % 4) * 14}%` }} />
+                                    ))}
+                                </div>
+                                <p className='pt-2 text-sm opacity-50'>正在加载文章…</p>
+                            </div>
+                            <div className='w-full md:w-80 space-y-4'>
+                                <div className='h-44 rounded-3xl bg-base-100 shadow-sm' />
+                                <div className='h-64 rounded-3xl bg-base-100 shadow-sm' />
+                            </div>
+                        </div>
+                    ) : (
+                        <div className='flex flex-col md:flex-row h-full justify-center gap-6 px-4 md:px-6 pt-2 pb-12'>
+                            <WriteEditor />
+                            <WriteSidebar categories={categories} />
+                        </div>
+                    )}
                 </>
             )}
         </>
