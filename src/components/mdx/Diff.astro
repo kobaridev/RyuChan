@@ -6,15 +6,58 @@ interface Props {
   leftAlt?: string;
 }
 
-const { l, r, rightAlt = "Right image", leftAlt = "Left image" } = Astro.props;
+const { l, r, rightAlt = "右侧图片", leftAlt = "左侧图片" } = Astro.props;
 ---
 
-<div class="not-prose diff aspect-[16/9] rounded-lg overflow-hidden fade-in-up">
-  <div class="diff-item-1">
-    <img alt={rightAlt} src={r} loading="lazy" />
+<div
+  class="not-prose diff-slider relative aspect-[16/9] rounded-2xl overflow-hidden select-none touch-none cursor-ew-resize shadow-md"
+  style="--pos: 50%"
+>
+  <img alt={rightAlt} src={r} loading="lazy" class="absolute inset-0 h-full w-full object-cover" draggable="false" />
+  <img
+    alt={leftAlt}
+    src={l}
+    loading="lazy"
+    draggable="false"
+    class="absolute inset-0 h-full w-full object-cover"
+    style="clip-path: inset(0 calc(100% - var(--pos)) 0 0)"
+  />
+  <div class="absolute inset-y-0 w-0.5 bg-white shadow-[0_0_8px_rgba(0,0,0,0.5)]" style="left: var(--pos)">
+    <div
+      class="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 flex h-10 w-10 items-center justify-center rounded-full bg-white text-slate-700 shadow-lg text-sm font-bold"
+      aria-hidden="true"
+    >
+      ⇔
+    </div>
   </div>
-  <div class="diff-item-2">
-    <img alt={leftAlt} src={l} loading="lazy" />
-  </div>
-  <div class="diff-resizer"></div>
+  <span class="absolute left-3 top-3 rounded-full bg-black/50 px-2.5 py-1 text-xs font-medium text-white backdrop-blur-sm">之前</span>
+  <span class="absolute right-3 top-3 rounded-full bg-black/50 px-2.5 py-1 text-xs font-medium text-white backdrop-blur-sm">之后</span>
 </div>
+
+<script>
+  function initDiff() {
+    document.querySelectorAll<HTMLElement>(".diff-slider").forEach((el) => {
+      if (el.dataset.ready) return;
+      el.dataset.ready = "1";
+      let dragging = false;
+      const update = (clientX: number) => {
+        const rect = el.getBoundingClientRect();
+        const pct = Math.min(100, Math.max(0, ((clientX - rect.left) / rect.width) * 100));
+        el.style.setProperty("--pos", `${pct}%`);
+      };
+      el.addEventListener("pointerdown", (e) => {
+        dragging = true;
+        el.setPointerCapture(e.pointerId);
+        update(e.clientX);
+      });
+      el.addEventListener("pointermove", (e) => {
+        if (dragging) update(e.clientX);
+      });
+      const stop = () => (dragging = false);
+      el.addEventListener("pointerup", stop);
+      el.addEventListener("pointercancel", stop);
+    });
+  }
+  document.addEventListener("astro:page-load", initDiff);
+  initDiff();
+</script>

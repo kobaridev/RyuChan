@@ -1,72 +1,126 @@
----    
-import type { CollectionEntry } from "astro:content";    
-import { Icon } from "astro-icon/components";  
-    
-interface Props {    
-  prevPost?: CollectionEntry<"blog">;    
-  nextPost?: CollectionEntry<"blog">;    
-}    
-    
-const { prevPost, nextPost } = Astro.props;    
----    
-    
-<div class="post-navigation">    
-  <!-- 上一篇 -->    
-  {prevPost ? (    
-    <a href={`/blog/${prevPost.slug}`} class="nav-card prev group" data-pagefind-ignore>    
-      <div class="nav-arrow">  
-        <Icon name="tabler:chevron-left" class="text-2xl transition-transform group-hover:-translate-x-1" />
-      </div>  
-          
-      <div class="nav-content text-left">
-        <div class="nav-label text-xs opacity-60 mb-1">Previous Post</div>
-        <div class="nav-title font-medium line-clamp-2 group-hover:text-primary transition-colors">{prevPost.data.title}</div>    
-      </div>    
-    </a>    
-  ) : (
-    <div class="nav-card empty"></div>
-  )}    
-    
-  <!-- 下一篇 -->    
-  {nextPost ? (    
-    <a href={`/blog/${nextPost.slug}`} class="nav-card next group" data-pagefind-ignore>    
-      <div class="nav-content text-right">    
-        <div class="nav-label text-xs opacity-60 mb-1">Next Post</div>
-        <div class="nav-title font-medium line-clamp-2 group-hover:text-primary transition-colors">{nextPost.data.title}</div>    
-      </div>    
-      <div class="nav-arrow">  
-        <Icon name="tabler:chevron-right" class="text-2xl transition-transform group-hover:translate-x-1" />
-      </div>  
-    </a>    
-  ) : (
-    <div class="nav-card empty"></div>
-  )}    
-</div>    
-    
-<style>    
-  .post-navigation {    
+---
+import type { CollectionEntry } from "astro:content";
+import { Icon } from "astro-icon/components";
+import { Image } from "astro:assets";
+import dayjs from "@/lib/dayjs";
+import { DATE_FORMAT } from "@config";
+
+interface Props {
+  prevPost?: CollectionEntry<"blog">;
+  nextPost?: CollectionEntry<"blog">;
+}
+
+const { prevPost, nextPost } = Astro.props;
+---
+
+<div class="post-navigation">
+  {
+    prevPost ? (
+      <a href={`/blog/${prevPost.slug}`} class="nav-card prev group" data-pagefind-ignore>
+        {prevPost.data.image && (
+          <div class="nav-cover">
+            <Image
+              src={prevPost.data.image}
+              alt={prevPost.data.title}
+              width={320}
+              height={180}
+              format="webp"
+              loading="lazy"
+              class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-110"
+            />
+          </div>
+        )}
+        <div class="nav-content text-left">
+          <div class="nav-label">
+            <Icon name="tabler:chevron-left" class="text-base transition-transform group-hover:-translate-x-1" />
+            上一篇
+          </div>
+          <div class="nav-title group-hover:text-primary">{prevPost.data.title}</div>
+          {prevPost.data.description && (
+            <div class="nav-desc">{prevPost.data.description}</div>
+          )}
+          <div class="nav-date">{dayjs(prevPost.data.pubDate).format(DATE_FORMAT)}</div>
+        </div>
+      </a>
+    ) : (
+      <div class="nav-card empty" />
+    )
+  }
+
+  {
+    nextPost ? (
+      <a href={`/blog/${nextPost.slug}`} class="nav-card next group" data-pagefind-ignore>
+        <div class="nav-content text-right">
+          <div class="nav-label justify-end">
+            下一篇
+            <Icon name="tabler:chevron-right" class="text-base transition-transform group-hover:translate-x-1" />
+          </div>
+          <div class="nav-title group-hover:text-primary">{nextPost.data.title}</div>
+          {nextPost.data.description && (
+            <div class="nav-desc">{nextPost.data.description}</div>
+          )}
+          <div class="nav-date">{dayjs(nextPost.data.pubDate).format(DATE_FORMAT)}</div>
+        </div>
+        {nextPost.data.image && (
+          <div class="nav-cover">
+            <Image
+              src={nextPost.data.image}
+              alt={nextPost.data.title}
+              width={320}
+              height={180}
+              format="webp"
+              loading="lazy"
+              class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-110"
+            />
+          </div>
+        )}
+      </a>
+    ) : (
+      <div class="nav-card empty" />
+    )
+  }
+</div>
+
+<style>
+  .post-navigation {
     @apply flex flex-col md:flex-row gap-4 my-8 w-full;
-  }    
-    
-  .nav-card {    
-    @apply flex-1 flex items-center gap-4 p-4 rounded-xl border border-base-300 bg-base-100/50 transition-all duration-300;
+  }
+
+  .nav-card {
+    @apply flex-1 flex items-stretch gap-4 p-3 rounded-2xl border border-base-300 bg-base-100/50 transition-all duration-300 overflow-hidden;
     text-decoration: none;
     color: inherit;
   }
-  
+
   .nav-card:not(.empty):hover {
-    @apply border-primary/50 bg-base-200/80 shadow-lg;
+    @apply border-primary/50 bg-base-200/80 shadow-lg -translate-y-0.5;
   }
 
   .nav-card.empty {
     @apply hidden md:block border-none bg-transparent;
   }
-    
-  .nav-arrow {    
-    @apply flex-shrink-0 text-base-content/70;
-  }    
-    
-  .nav-content {    
-    @apply flex-1 min-w-0;
-  }    
+
+  .nav-cover {
+    @apply hidden sm:block w-28 shrink-0 overflow-hidden rounded-xl;
+  }
+
+  .nav-content {
+    @apply flex-1 min-w-0 flex flex-col justify-center gap-1 py-1;
+  }
+
+  .nav-label {
+    @apply flex items-center gap-0.5 text-xs font-semibold tracking-wider text-primary;
+  }
+
+  .nav-title {
+    @apply font-bold line-clamp-2 transition-colors;
+  }
+
+  .nav-desc {
+    @apply text-sm opacity-60 line-clamp-1;
+  }
+
+  .nav-date {
+    @apply text-xs opacity-45;
+  }
 </style>

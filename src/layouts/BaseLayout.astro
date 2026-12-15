@@ -185,7 +185,18 @@ const {
               ".ryuchan-code-toolbar-copy-success",
             );
             try {
-              await navigator.clipboard.writeText(code);
+              try {
+                await navigator.clipboard.writeText(code);
+              } catch {
+                const ta = document.createElement("textarea");
+                ta.value = code;
+                ta.style.position = "fixed";
+                ta.style.opacity = "0";
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand("copy");
+                ta.remove();
+              }
               copyIcon.classList.add("hidden");
               successIcon.classList.remove("hidden");
               button.classList.add("copy-success");

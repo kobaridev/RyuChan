@@ -1709,3 +1709,49 @@ body {
   text-align: justify;
   text-justify: inter-ideograph;
 }
+
+/* 代码块：限宽横滚（折叠框内也不能撑破容器），复制按钮带文字更易发现 */
+.ryuchan-code {
+  max-width: 100%;
+}
+.ryuchan-code-content {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+}
+.btn-copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem 0.6rem;
+  border-radius: 0.5rem;
+  font-size: 0.8rem;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+.btn-copy:hover {
+  background-color: oklch(var(--bc) / 0.1);
+}
+.btn-copy::after {
+  content: "复制";
+}
+.btn-copy.copy-success::after {
+  content: "已复制";
+}
+
+/* 折叠框内容限宽：daisyUI collapse-content 是 grid，子元素 min-content 会撑破容器 */
+details.collapse {
+  min-width: 0;
+  max-width: 100%;
+}
+details.collapse .collapse-content {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+}
+details.collapse .collapse-content > div {
+  min-width: 0;
+  max-width: 100%;
+}
+details.collapse {
+  grid-template-columns: minmax(0, 1fr);
+}
