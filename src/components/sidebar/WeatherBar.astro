@@ -5,38 +5,28 @@ import { WEATHER_CONFIG } from "@config";
 const { city = "上海", latitude = 31.23, longitude = 121.47 } = WEATHER_CONFIG;
 ---
 
-<div
-  class="weather-card relative overflow-hidden rounded-2xl p-4 mb-4 text-white shadow-md transition-all duration-700"
-  style="background: linear-gradient(135deg, #38bdf8, #2563eb)"
->
-  <!-- 装饰光晕 -->
-  <div class="pointer-events-none absolute -right-8 -top-10 h-32 w-32 rounded-full bg-white/25 blur-2xl"></div>
-  <div class="pointer-events-none absolute -bottom-12 -left-6 h-28 w-28 rounded-full bg-white/15 blur-2xl"></div>
-
-  <div class="relative">
-    <div class="flex items-center justify-between mb-1">
-      <h3 class="font-bold flex items-center gap-1.5 drop-shadow-sm">
-        <Icon name="lucide:cloud-sun" class="w-5 h-5" />
-        天气
-      </h3>
-      <button
-        type="button"
-        class="btn btn-ghost btn-xs gap-1 weather-loc-btn text-white hover:bg-white/20 border-none"
-        aria-label="用我的位置"
-      >
-        <Icon name="lucide:map-pin" class="w-3.5 h-3.5" />
-        用我的位置
-      </button>
+<div class="card-base bg-base-100 rounded-2xl shadow-lg border border-base-200 p-3 mb-4">
+  <div class="flex items-center justify-between mb-2">
+    <div class="font-bold transition text-lg text-base-content relative ml-4 before:w-1 before:h-4 before:rounded-md before:bg-primary before:absolute before:left-[-16px] before:top-[5.5px]">
+      天气
     </div>
-    <div
-      class="weather-body"
-      data-city={city}
-      data-lat={latitude}
-      data-lon={longitude}
+    <button
+      type="button"
+      class="btn btn-ghost btn-xs gap-1 weather-loc-btn opacity-70 hover:opacity-100"
+      aria-label="用我的位置"
     >
-      <div class="skeleton h-9 w-3/5 mb-2 bg-white/30"></div>
-      <p class="text-sm text-white/80">正在读取天气…</p>
-    </div>
+      <Icon name="lucide:map-pin" class="w-3.5 h-3.5" />
+      用我的位置
+    </button>
+  </div>
+  <div
+    class="weather-body px-2"
+    data-city={city}
+    data-lat={latitude}
+    data-lon={longitude}
+  >
+    <div class="skeleton h-9 w-3/5 mb-2"></div>
+    <p class="text-sm opacity-60">正在读取天气…</p>
   </div>
 </div>
 
@@ -53,47 +43,41 @@ const { city = "上海", latitude = 31.23, longitude = 121.47 } = WEATHER_CONFIG
   const CACHE_KEY = "ryuchan-weather";
   const CACHE_TTL = 30 * 60 * 1000;
 
-  // 按天气状况配色：[渐变起, 渐变止]
-  function gradientFor(code: number, isDay: boolean): [string, string] {
-    if (!isDay) return ["#1e293b", "#334155"]; // 夜间深蓝灰
-    if (code === 0) return ["#f59e0b", "#f97316"]; // 晴 暖橙
-    if (code === 1 || code === 2) return ["#38bdf8", "#818cf8"]; // 晴间多云 天蓝→靛
-    if (code === 3 || code === 45 || code === 48) return ["#64748b", "#94a3b8"]; // 阴/雾 灰蓝
-    if (code >= 71 && code <= 77) return ["#7dd3fc", "#e0f2fe"]; // 雪 浅蓝
-    if (code >= 95) return ["#3730a3", "#6d28d9"]; // 雷雨 深靛紫
-    return ["#2563eb", "#0ea5e9"]; // 雨 蓝
-  }
-
   interface WeatherData {
     temp: number;
     feels: number;
     humidity: number;
     wind: number;
     code: number;
-    isDay: boolean;
     place: string;
   }
 
   function renderWeather(el: HTMLElement, d: WeatherData) {
-    const card = el.closest<HTMLElement>(".weather-card");
-    if (card) {
-      const [from, to] = gradientFor(d.code, d.isDay);
-      card.style.background = `linear-gradient(135deg, ${from}, ${to})`;
-      // 雪天浅色底改深色字
-      card.classList.toggle("text-slate-700", d.isDay && d.code >= 71 && d.code <= 77);
-      card.classList.toggle("text-white", !(d.isDay && d.code >= 71 && d.code <= 77));
-    }
     el.innerHTML = `
       <div class="flex items-baseline gap-2">
-        <span class="text-4xl font-bold leading-tight drop-shadow-sm">${Math.round(d.temp)}°C</span>
-        <span class="text-base font-semibold opacity-90">${WEATHER_TEXT[d.code] || ""}</span>
+        <span class="text-3xl font-bold text-base-content">${Math.round(d.temp)}°C</span>
+        <span class="font-semibold opacity-80">${WEATHER_TEXT[d.code] || ""}</span>
       </div>
-      <div class="flex flex-wrap gap-1.5 mt-2.5 text-xs font-medium">
-        <span class="rounded-full bg-white/25 px-2.5 py-1 backdrop-blur-sm">📍 ${d.place}</span>
-        <span class="rounded-full bg-white/25 px-2.5 py-1 backdrop-blur-sm">体感 ${Math.round(d.feels)}°C</span>
-        <span class="rounded-full bg-white/25 px-2.5 py-1 backdrop-blur-sm">湿度 ${d.humidity}%</span>
-        <span class="rounded-full bg-white/25 px-2.5 py-1 backdrop-blur-sm">风速 ${d.wind} km/h</span>
-      </div>`;
+      <p class="text-sm opacity-60 mt-1">📍 ${d.place} · 体感 ${Math.round(d.feels)}°C · 湿度 ${d.humidity}% · 风速 ${d.wind} km/h</p>`;
+  }
+
+  // 逆地理编码：经纬度 → 城市/区名（OpenStreetMap Nominatim，免 key）
+  async function reverseGeocode(lat: number, lon: number): Promise<string> {
+    try {
+      const res = await fetch(
+        `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lon}&format=json&accept-language=zh&zoom=10`,
+      );
+      if (!res.ok) return "你附近";
+      const addr = (await res.json()).address || {};
+      const city = addr.city || addr.town || addr.county || addr.state || "";
+      const district = addr.district || addr.suburb || addr.city_district || "";
+      const place = [city, district && district !== city ? district : ""]
+        .filter(Boolean)
+        .join(" · ");
+      return place || "你附近";
+    } catch {
+      return "你附近";
+    }
   }
 
   async function loadWeather(el: HTMLElement, lat: number, lon: number, place: string) {
@@ -108,7 +92,7 @@ const { city = "上海", latitude = 31.23, longitude = 121.47 } = WEATHER_CONFIG
     try {
       const res = await fetch(
         `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}` +
-          `&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,is_day&timezone=auto`,
+          `&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m&timezone=auto`,
       );
       if (!res.ok) throw new Error(String(res.status));
       const cur = (await res.json()).current;
@@ -118,7 +102,6 @@ const { city = "上海", latitude = 31.23, longitude = 121.47 } = WEATHER_CONFIG
         humidity: cur.relative_humidity_2m,
         wind: cur.wind_speed_10m,
         code: cur.weather_code,
-        isDay: cur.is_day === 1,
         place,
       };
       try {
@@ -126,7 +109,7 @@ const { city = "上海", latitude = 31.23, longitude = 121.47 } = WEATHER_CONFIG
       } catch {}
       renderWeather(el, data);
     } catch {
-      el.innerHTML = `<p class="text-sm opacity-80">🌦 天气暂时读不到，稍后再来看看。</p>`;
+      el.innerHTML = `<p class="text-sm opacity-60">🌦 天气暂时读不到，稍后再来看看。</p>`;
     }
   }
 
@@ -140,7 +123,11 @@ const { city = "上海", latitude = 31.23, longitude = 121.47 } = WEATHER_CONFIG
     loadWeather(el, lat, lon, city);
     document.querySelector(".weather-loc-btn")?.addEventListener("click", () => {
       navigator.geolocation?.getCurrentPosition(
-        (pos) => loadWeather(el, pos.coords.latitude, pos.coords.longitude, "你附近"),
+        async (pos) => {
+          const { latitude, longitude } = pos.coords;
+          const place = await reverseGeocode(latitude, longitude);
+          loadWeather(el, latitude, longitude, place);
+        },
         () => loadWeather(el, lat, lon, city),
       );
     });

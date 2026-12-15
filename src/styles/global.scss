@@ -81,7 +81,7 @@
     display: none !important;
   }
   
-  .page-content-animate {
+  .site-content {
     margin-top: 6rem !important;
     min-height: calc(100vh - 6rem - 100px); /* Ensure footer is pushed down */
   }
@@ -130,7 +130,7 @@
     background-color: rgba(0, 0, 0, 0.5);
   }
 
-  .page-content-animate {
+  .site-content {
     margin-top: 6rem !important;
     min-height: calc(100vh - 6rem - 100px);
   }
