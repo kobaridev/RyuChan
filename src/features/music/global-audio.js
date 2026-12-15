@@ -867,9 +867,16 @@ export function initGlobalAudio(initialPlaylist) {
                     return;
                 }
                 
-                // 尝试加载歌词
-                const response = await fetch(this.lrcUrl);
-                if (response.ok) {
+                // 尝试加载歌词（yrc 逐字格式统一换 lrc；签名过期时换免签接口）
+                let lrcUrl = this.lrcUrl.replace("type=yrc", "type=lrc");
+                let response = await fetch(lrcUrl).catch(() => null);
+                if (!response || !response.ok) {
+                    const m = lrcUrl.match(/server=(\w+).*?[?&]id=(\w+)/);
+                    if (m) {
+                        response = await fetch(`https://api.injahow.cn/meting/?server=${m[1]}&type=lrc&id=${m[2]}`).catch(() => null);
+                    }
+                }
+                if (response && response.ok) {
                     const text = await response.text();
                     this.lyrics = this.parseLyrics(text);
                     // 如果解析后歌词为空，且没有显式设置lrc属性，则认为是纯音乐

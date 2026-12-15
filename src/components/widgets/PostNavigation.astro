@@ -1,9 +1,5 @@
 ---
 import type { CollectionEntry } from "astro:content";
-import { Icon } from "astro-icon/components";
-import { Image } from "astro:assets";
-import dayjs from "@/lib/dayjs";
-import { DATE_FORMAT } from "@config";
 
 interface Props {
   prevPost?: CollectionEntry<"blog">;
@@ -15,68 +11,30 @@ const { prevPost, nextPost } = Astro.props;
 
 <div class="post-navigation">
   {
-    prevPost ? (
-      <a href={`/blog/${prevPost.slug}`} class="nav-card prev group" data-pagefind-ignore>
-        {prevPost.data.image && (
-          <div class="nav-cover">
-            <Image
-              src={prevPost.data.image}
-              alt={prevPost.data.title}
-              width={320}
-              height={180}
-              format="webp"
-              loading="lazy"
-              class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-110"
-            />
-          </div>
-        )}
-        <div class="nav-content text-left">
-          <div class="nav-label">
-            <Icon name="tabler:chevron-left" class="text-base transition-transform group-hover:-translate-x-1" />
-            上一篇
-          </div>
-          <div class="nav-title group-hover:text-primary">{prevPost.data.title}</div>
-          {prevPost.data.description && (
-            <div class="nav-desc">{prevPost.data.description}</div>
-          )}
-          <div class="nav-date">{dayjs(prevPost.data.pubDate).format(DATE_FORMAT)}</div>
-        </div>
+    nextPost ? (
+      <a href={`/blog/${nextPost.slug}`} class="nav-card group" data-pagefind-ignore>
+        <div class="nav-label">← 更新一篇</div>
+        <div class="nav-title group-hover:text-primary">{nextPost.data.title}</div>
       </a>
     ) : (
-      <div class="nav-card empty" />
+      <div class="nav-card empty">
+        <div class="nav-label">← 更新一篇</div>
+        <div class="nav-title opacity-50">已经是最新啦</div>
+      </div>
     )
   }
 
   {
-    nextPost ? (
-      <a href={`/blog/${nextPost.slug}`} class="nav-card next group" data-pagefind-ignore>
-        <div class="nav-content text-right">
-          <div class="nav-label justify-end">
-            下一篇
-            <Icon name="tabler:chevron-right" class="text-base transition-transform group-hover:translate-x-1" />
-          </div>
-          <div class="nav-title group-hover:text-primary">{nextPost.data.title}</div>
-          {nextPost.data.description && (
-            <div class="nav-desc">{nextPost.data.description}</div>
-          )}
-          <div class="nav-date">{dayjs(nextPost.data.pubDate).format(DATE_FORMAT)}</div>
-        </div>
-        {nextPost.data.image && (
-          <div class="nav-cover">
-            <Image
-              src={nextPost.data.image}
-              alt={nextPost.data.title}
-              width={320}
-              height={180}
-              format="webp"
-              loading="lazy"
-              class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-110"
-            />
-          </div>
-        )}
+    prevPost ? (
+      <a href={`/blog/${prevPost.slug}`} class="nav-card group text-right" data-pagefind-ignore>
+        <div class="nav-label">更早一篇 →</div>
+        <div class="nav-title group-hover:text-primary">{prevPost.data.title}</div>
       </a>
     ) : (
-      <div class="nav-card empty" />
+      <div class="nav-card empty text-right">
+        <div class="nav-label">更早一篇 →</div>
+        <div class="nav-title opacity-50">已经到底啦</div>
+      </div>
     )
   }
 </div>
@@ -87,40 +45,20 @@ const { prevPost, nextPost } = Astro.props;
   }
 
   .nav-card {
-    @apply flex-1 flex items-stretch gap-4 p-3 rounded-2xl border border-base-300 bg-base-100/50 transition-all duration-300 overflow-hidden;
+    @apply flex-1 rounded-2xl border border-base-300 bg-base-100/50 px-5 py-4 transition-all duration-300;
     text-decoration: none;
     color: inherit;
   }
 
-  .nav-card:not(.empty):hover {
+  a.nav-card:hover {
     @apply border-primary/50 bg-base-200/80 shadow-lg -translate-y-0.5;
   }
 
-  .nav-card.empty {
-    @apply hidden md:block border-none bg-transparent;
-  }
-
-  .nav-cover {
-    @apply hidden sm:block w-28 shrink-0 overflow-hidden rounded-xl;
-  }
-
-  .nav-content {
-    @apply flex-1 min-w-0 flex flex-col justify-center gap-1 py-1;
-  }
-
   .nav-label {
-    @apply flex items-center gap-0.5 text-xs font-semibold tracking-wider text-primary;
+    @apply text-xs opacity-55 mb-1.5;
   }
 
   .nav-title {
     @apply font-bold line-clamp-2 transition-colors;
-  }
-
-  .nav-desc {
-    @apply text-sm opacity-60 line-clamp-1;
-  }
-
-  .nav-date {
-    @apply text-xs opacity-45;
   }
 </style>

@@ -77,14 +77,6 @@ export function WriteActions() {
 
 	return (
 		<>
-			{loading && (
-				<div className="fixed inset-0 z-50 flex items-center justify-center bg-white/80 backdrop-blur-sm dark:bg-black/80">
-					<div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-lg flex items-center gap-3">
-						<div className="h-8 w-8 animate-spin rounded-full border-4 border-blue-500 border-t-transparent"></div>
-						<div className="text-base font-medium text-zinc-900 dark:text-zinc-100">处理中...</div>
-					</div>
-				</div>
-			)}
 
 			<input
 				ref={keyInputRef}
@@ -99,7 +91,15 @@ export function WriteActions() {
 			/>
 			<input ref={mdInputRef} type='file' accept='.md' className='hidden' onChange={handleMdFileChange} />
 
-			<ul className='absolute top-4 right-6 flex items-center gap-2'>
+			<ul className='flex items-center gap-2 px-4 md:px-6 pt-1 pb-2 max-w-[1400px] mx-auto w-full'>
+				<li className='mr-auto flex items-center gap-2 text-sm opacity-70 min-h-8'>
+					{loading && (
+						<>
+							<span className='loading loading-spinner loading-sm text-primary' />
+							<span>处理中…</span>
+						</>
+					)}
+				</li>
 				{mode === 'edit' && (
 					<>
 						<motion.div initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }} className='flex items-center gap-2'>

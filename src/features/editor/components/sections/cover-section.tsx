@@ -102,9 +102,8 @@ export function CoverSection({ delay = 0 }: CoverSectionProps) {
 	}
 
 	return (
-		<motion.div initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay }} className='card bg-base-100 border border-base-200 shadow-sm p-4 relative'>
+		<motion.div initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay }} className='p-2 relative'>
 			<div className="flex items-center justify-between mb-3">
-				<h2 className='text-sm font-bold text-primary'>封面</h2>
 				{cover && (
 					<button onClick={handleClearCover} className="btn btn-xs btn-ghost text-base-content/40 hover:text-error">
 						清除封面
