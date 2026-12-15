@@ -16,10 +16,7 @@ export function ImagesSection({ delay = 0 }: ImagesSectionProps) {
 	const coverId = cover?.id ?? null
 
 	return (
-		<motion.div initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay }} className='card bg-base-100 border border-base-200 shadow-sm p-4 relative'>
-			<div className='flex items-center justify-between'>
-				<h2 className='text-sm font-bold text-primary'>图片管理</h2>
-			</div>
+		<motion.div initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay }} className='p-2 relative'>
 
 			<div className='mt-3 flex items-center gap-2'>
 				<input
