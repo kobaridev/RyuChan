@@ -10,6 +10,39 @@ const { username, repositoryName, showCommitGraph = false } = Astro.props as Git
 import { Icon } from "astro-icon/components";
 
 const repoUrl = repositoryName ? `https://github.com/${username}/${repositoryName}` : `https://github.com/${username}`;
+
+// 构建时抓取兜底数据：访客 IP 被 GitHub 未认证限流（60 次/小时，VPN/共享 IP 极易耗尽）时用它渲染
+let fallbackData: string | undefined;
+try {
+  const headers: Record<string, string> = { Accept: "application/vnd.github.v3+json", "User-Agent": "RyuChan" };
+  const token = import.meta.env.GITHUB_TOKEN;
+  if (token) headers.Authorization = `token ${token}`;
+  const opts = { headers, signal: AbortSignal.timeout(8000) };
+  if (repositoryName) {
+    const res = await fetch(`https://api.github.com/repos/${username}/${repositoryName}`, opts);
+    if (res.ok) fallbackData = JSON.stringify(await res.json());
+  } else {
+    const userRes = await fetch(`https://api.github.com/users/${username}`, opts);
+    if (userRes.ok) {
+      const userData = await userRes.json();
+      let totalStars = 0;
+      for (let page = 1; page <= 5; page++) {
+        const reposRes = await fetch(
+          `https://api.github.com/users/${username}/repos?per_page=100&page=${page}`,
+          opts,
+        );
+        if (!reposRes.ok) break;
+        const repos = await reposRes.json();
+        if (!Array.isArray(repos) || repos.length === 0) break;
+        repos.forEach((repo: any) => { totalStars += repo.stargazers_count || 0; });
+        if (repos.length < 100) break;
+      }
+      fallbackData = JSON.stringify({ userData, totalStars });
+    }
+  }
+} catch {
+  // 构建时抓不到就留空，客户端照常走 API/缓存
+}
 ---
 
 <github-stats
@@ -17,6 +50,7 @@ const repoUrl = repositoryName ? `https://github.com/${username}/${repositoryNam
   data-username={username}
   data-repo={repositoryName}
   data-show-graph={showCommitGraph ? "true" : "false"}
+  data-fallback={fallbackData}
 >
   <div class="card-body p-4 md:p-6">
     <div class="flex flex-col sm:flex-row justify-between items-center gap-4 mb-5">
@@ -212,7 +246,11 @@ const repoUrl = repositoryName ? `https://github.com/${username}/${repositoryNam
 
         return response;
       } catch (error) {
-        if (retries <= 0 || (error instanceof DOMException && error.name === "AbortError")) {
+        if (
+          retries <= 0 ||
+          (error instanceof DOMException && error.name === "AbortError") ||
+          (error instanceof Error && error.message.includes("rate limit"))
+        ) {
           throw error;
         }
 
@@ -223,13 +261,13 @@ const repoUrl = repositoryName ? `https://github.com/${username}/${repositoryNam
     }
 
     // 从本地存储获取缓存的数据
-    private getCachedData(key: string): any {
+    private getCachedData(key: string, allowStale = false): any {
       try {
         const cachedData = localStorage.getItem(`github-stats:${key}`);
         if (cachedData) {
           const { data, timestamp } = JSON.parse(cachedData);
-          // 检查缓存是否在24小时内
-          if (Date.now() - timestamp < 24 * 60 * 60 * 1000) {
+          // 检查缓存是否在24小时内；allowStale 时过期缓存也返回（API 失败兜底）
+          if (allowStale || Date.now() - timestamp < 24 * 60 * 60 * 1000) {
             return data;
           }
         }
@@ -237,6 +275,16 @@ const repoUrl = repositoryName ? `https://github.com/${username}/${repositoryNam
         console.warn("Error reading from cache:", e);
       }
       return null;
+    }
+
+    // 构建时嵌入的兜底数据
+    private getFallbackData(): any {
+      try {
+        const raw = this.getAttribute("data-fallback");
+        return raw ? JSON.parse(raw) : null;
+      } catch {
+        return null;
+      }
     }
 
     // 缓存数据到本地存储
@@ -300,7 +348,13 @@ const repoUrl = repositoryName ? `https://github.com/${username}/${repositoryNam
             errorMessage = "Access to GitHub API is restricted. This might be due to rate limiting.";
           }
 
-          this.showError(errorMessage);
+          const stale = this.getCachedData(cacheKey, true) || this.getFallbackData();
+          if (stale) {
+            this.updateRepoUI(stale);
+            this.renderCommitGraph();
+          } else {
+            this.showError(errorMessage);
+          }
         }
       }
     }
@@ -349,6 +403,7 @@ const repoUrl = repositoryName ? `https://github.com/${username}/${repositoryNam
           repos.forEach((repo: any) => {
             totalStars += repo.stargazers_count || 0;
           });
+          if (repos.length < 100) break;
         }
 
         // 缓存数据
@@ -370,7 +425,12 @@ const repoUrl = repositoryName ? `https://github.com/${username}/${repositoryNam
             errorMessage = "Access to GitHub API is restricted. This might be due to rate limiting.";
           }
 
-          this.showError(errorMessage);
+          const stale = this.getCachedData(cacheKey, true) || this.getFallbackData();
+          if (stale) {
+            this.updateUserUI(stale.userData, stale.totalStars);
+          } else {
+            this.showError(errorMessage);
+          }
         }
       }
     }

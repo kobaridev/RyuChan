@@ -125,7 +125,7 @@ const {
   <body class="flex flex-col min-h-screen bg-[var(--banner-wave-bg)]">
     {showBanner && <Banner />}
     <Navbar />
-    <div class={`max-w-blog mx-auto w-full flex-grow page-content-animate ${showBanner ? 'mt-8' : 'mt-24'}`}>
+    <div class={`site-content max-w-blog mx-auto w-full flex-grow ${showBanner ? 'mt-8' : 'mt-24'}`}>
       <div
         class={`grid grid-cols-1 ${showSidebar ? "md:grid-cols-5 lg:grid-cols-4" : ""} gap-4 px-4 pb-4 h-full`}
       >
@@ -173,6 +173,31 @@ const {
     </script>
 
     <script is:inline>
+      // 滚动入场动画
+      function initReveal() {
+        const els = document.querySelectorAll(".reveal:not(.revealed)");
+        if (!("IntersectionObserver" in window)) {
+          els.forEach((el) => el.classList.add("revealed"));
+          return;
+        }
+        const io = new IntersectionObserver(
+          (entries) => {
+            entries.forEach((entry, i) => {
+              if (entry.isIntersecting) {
+                entry.target.style.transitionDelay = `${Math.min(i * 60, 240)}ms`;
+                entry.target.classList.add("revealed");
+                io.unobserve(entry.target);
+              }
+            });
+          },
+          { threshold: 0.08, rootMargin: "0px 0px -40px 0px" },
+        );
+        els.forEach((el) => io.observe(el));
+      }
+      document.addEventListener("astro:page-load", initReveal);
+    </script>
+
+    <script is:inline>
       document.addEventListener("astro:page-load", () => {
         document.querySelectorAll(".btn-copy").forEach((button) => {
           button.addEventListener("click", async () => {
@@ -185,7 +210,18 @@ const {
               ".ryuchan-code-toolbar-copy-success",
             );
             try {
-              await navigator.clipboard.writeText(code);
+              try {
+                await navigator.clipboard.writeText(code);
+              } catch {
+                const ta = document.createElement("textarea");
+                ta.value = code;
+                ta.style.position = "fixed";
+                ta.style.opacity = "0";
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand("copy");
+                ta.remove();
+              }
               copyIcon.classList.add("hidden");
               successIcon.classList.remove("hidden");
               button.classList.add("copy-success");

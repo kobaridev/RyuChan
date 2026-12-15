@@ -41,7 +41,6 @@
     "@pixi/filter-bulge-pinch": "^5.1.1",
     "@pixi/filter-color-matrix": "^7.4.3",
     "@pixi/sprite": "^7.4.3",
-    "@playform/compress": "^0.1.9",
     "@tailwindcss/typography": "^0.5.20",
     "astro": "^5.18.2",
     "astro-icon": "^1.2.0",

@@ -1,18 +1,18 @@
 ---
 slug: ryuchan-mdx
-title: Using mdx in RyuChan
-description: Using MDX in RyuChan to enrich article content with more components
+title: 在 RyuChan 中使用 MDX
+description: 用 MDX 组件丰富 RyuChan 文章内容
 pubDate: 07 12 2024
 image: /image/image2.webp
 badge: MDX
 draft: false
 categories:
-- Documentation
-- Examples
+- 文档
+- 示例
 tags:
-- RyuChan
-- Blog
-- Project
+- 组件
+- MDX
+- 教程
 ---
 import Collapse from "../../components/mdx/Collapse.astro";
 import Diff from "../../components/mdx/Diff.astro";
@@ -24,19 +24,19 @@ import Warning from "../../components/mdx/Warning.astro";
 import TimeLine from "../../components/mdx/TimeLine.astro";
 import LinkCard from "../../components/mdx/LinkCard.astro";
 
-## Preface
+## 前言
 
-This article describes how to use the components provided by RyuChan in `mdx` to realize the functions that can't be realized by normal `md`.
+本文介绍如何在 `mdx` 中使用 RyuChan 提供的组件，实现普通 `md` 做不到的效果。
 
-## Main text
+## 正文
 
-### Getting started
+### 快速开始
 
-First you need to create an `mdx` file, which is as simple as changing the extension to `.mdx`.
+首先创建一个 `mdx` 文件，简单到只需把扩展名改成 `.mdx`。
 
-### Introducing
+### 引入组件
 
-The components provided by Ryuchan are placed in the `/mdx` folders. Write something under the document properties (frontmatter):
+RyuChan 提供的组件放在 `/mdx` 文件夹中。在文章属性（frontmatter）下方写上引入语句：
 
 ```astro
 import Collapse from "../../components/mdx/Collapse.astro";
@@ -50,21 +50,21 @@ import TimeLine from "../../components/mdx/TimeLine.astro";
 import LinkCard from "../../components/mdx/LinkCard.astro";
 ```
 
-### Example
+### 示例
 
-#### Collapse
+#### 折叠框 Collapse
 
-<Collapse title="This is an example text.">
-  This is the hidden content!
+<Collapse title="这是一段示例文本。">
+  这是被隐藏的内容！
 </Collapse>
 
 ```astro
-<Collapse title="This is an example text.">
-  This is the hidden content!
+<Collapse title="这是一段示例文本。">
+  这是被隐藏的内容！
 </Collapse>
 ```
 
-#### Diff
+#### 图片对比 Diff
 
 <Diff l="/image/l.webp" r="/image/r.webp" />
 
@@ -72,51 +72,51 @@ import LinkCard from "../../components/mdx/LinkCard.astro";
 <Diff l="/image/l.webp" r="/image/r.webp" />
 ```
 
-#### Error
+#### 错误提示 Error
 
-<Error>Maybe something went wrong?</Error>
-
-```astro
-<Error>Maybe something went wrong? </Error>
-```
-
-#### Warning
-
-<Warning>Hey! Watch out for potholes! </Warning>
+<Error>好像出了点问题？</Error>
 
 ```astro
-<Warning>Hey! Watch out for potholes! </Warning>
+<Error>好像出了点问题？</Error>
 ```
 
-#### Message
+#### 警告提示 Warning
 
-<Info>It's just a message. </Info>
+<Warning>嘿！小心脚下的坑！</Warning>
 
 ```astro
-<Info>It's just a message. </Info>
+<Warning>嘿！小心脚下的坑！</Warning>
 ```
 
-#### Success
+#### 消息提示 Info
 
-<Success>Congratulations on your successful deployment! </Success>
+<Info>这只是一条普通消息。</Info>
 
 ```astro
-<Success>Congratulations on your successful deployment! </Success>
+<Info>这只是一条普通消息。</Info>
 ```
 
-#### Kbd
+#### 成功提示 Success
 
-<Kbd>Ctrl</Kbd> + <Kbd>C</Kbd> to copy the text.
+<Success>恭喜你，部署成功！</Success>
 
 ```astro
-<Kbd>Ctrl</Kbd> + <Kbd>C</Kbd> to copy the text.
+<Success>恭喜你，部署成功！</Success>
 ```
 
-#### TimeLine
+#### 快捷键 Kbd
+
+按 <Kbd>Ctrl</Kbd> + <Kbd>C</Kbd> 复制文本。
+
+```astro
+按 <Kbd>Ctrl</Kbd> + <Kbd>C</Kbd> 复制文本。
+```
+
+#### 时间线 TimeLine
 
 <TimeLine
   items={[
-    { year: "1984", event: "First Macintosh computer" },
+    { year: "1984", event: "第一台 Macintosh 电脑" },
     { year: "1998", event: "iMac" },
     { year: "2001", event: "iPod" },
     { year: "2007", event: "iPhone" },
@@ -127,7 +127,7 @@ import LinkCard from "../../components/mdx/LinkCard.astro";
 ```astro
 <TimeLine
   items={[
-    { year: "1984", event: "First Macintosh computer" },
+    { year: "1984", event: "第一台 Macintosh 电脑" },
     { year: "1998", event: "iMac" },
     { year: "2001", event: "iPod" },
     { year: "2007", event: "iPhone" },
@@ -136,11 +136,11 @@ import LinkCard from "../../components/mdx/LinkCard.astro";
 />
 ```
 
-#### LinkCard
+#### 链接卡片 LinkCard
 
 <LinkCard
   title="RyuChan"
-  desc="My blog project!"
+  desc="我的博客项目！"
   url="https://github.com/kobaridev/RyuChan"
   img="https://img.131714.xyz/file/Avatar/NOr1G3Zs.jpeg"
 />
@@ -148,7 +148,7 @@ import LinkCard from "../../components/mdx/LinkCard.astro";
 ```astro
 <LinkCard
   title="RyuChan"
-  desc="My blog project!"
+  desc="我的博客项目！"
   url="https://github.com/kobaridev/RyuChan"
   img="https://img.131714.xyz/file/Avatar/NOr1G3Zs.jpeg"
 />

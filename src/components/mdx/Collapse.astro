@@ -15,8 +15,8 @@ const { title } = Astro.props;
       <Icon name="lucide:chevron-down" class="shrink-0 w-5 h-5 transform transition-transform group-open:rotate-180" />
     </div>
   </summary>
-  <div class="collapse-content">
-    <div class="pt-4">
+  <div class="collapse-content min-w-0">
+    <div class="pt-4 min-w-0 max-w-full">
       <slot />
     </div>
   </div>

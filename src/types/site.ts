@@ -187,6 +187,15 @@ export interface PlaylistEntry {
   type?: 'id' | 'custom' | string;
 }
 
+export interface WeatherConfig {
+  /** 是否显示侧边栏天气组件 */
+  enable?: boolean;
+  /** 默认城市名（仅展示） */
+  city?: string;
+  latitude?: number;
+  longitude?: number;
+}
+
 export interface MusicConfig {
   /** Meting 音乐 API 基址，例如 https://meting.sdcom.top/api（不要带 ?server= 参数） */
   api?: string;
@@ -202,4 +211,5 @@ export interface Config {
   anime?: AnimeConfig;
   github?: GithubConfig;
   music?: MusicConfig;
+  weather?: WeatherConfig;
 }

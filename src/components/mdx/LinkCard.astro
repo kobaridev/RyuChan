@@ -21,12 +21,17 @@ const {
   categories = [],
 } = Astro.props as LinkCardProps;
 
+const hostname = (() => {
+  try { return new URL(url).hostname; } catch { return url; }
+})();
+
+
 import { Image } from "astro:assets";
 import { Icon } from "astro-icon/components";
 ---
 
 <div
-  class="not-prose card bg-base-100 shadow-md hover:shadow-xl transition-all duration-300 ease-in-out hover:-translate-y-1 animate-fade-in-up border border-base-200"
+  class="not-prose card bg-base-100 shadow-md hover:shadow-xl transition-all duration-300 ease-in-out hover:-translate-y-1 animate-fade-in-up border border-base-200 border-l-4 border-l-primary overflow-hidden"
 >
   <a
     href={url}
@@ -72,9 +77,13 @@ import { Icon } from "astro-icon/components";
         }
 
         <p class="text-base-content/80 line-clamp-2 text-sm">{desc}</p>
+        <p class="flex items-center gap-1 text-xs opacity-50">
+          <Icon name="lucide:globe" class="w-3.5 h-3.5" aria-hidden="true" />
+          {hostname}
+        </p>
         <div class="card-actions justify-end mt-2">
           <div class="flex items-center gap-1 text-primary hover:text-primary-focus transition-colors">
-            <span class="text-sm font-medium">Visit {title}</span>
+            <span class="text-sm font-medium">访问链接</span>
             <Icon name="lucide:external-link" class="w-3.5 h-3.5" aria-hidden="true" />
           </div>
         </div>

@@ -81,7 +81,7 @@
     display: none !important;
   }
   
-  .page-content-animate {
+  .site-content {
     margin-top: 6rem !important;
     min-height: calc(100vh - 6rem - 100px); /* Ensure footer is pushed down */
   }
@@ -130,7 +130,7 @@
     background-color: rgba(0, 0, 0, 0.5);
   }
 
-  .page-content-animate {
+  .site-content {
     margin-top: 6rem !important;
     min-height: calc(100vh - 6rem - 100px);
   }
@@ -1671,4 +1671,106 @@ body.am-fullscreen-open footer {
 .hide-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
+}
+
+/* 页面切换：统一 View Transition 动画（替代与 ClientRouter 打架的 page-content-animate） */
+::view-transition-old(root) {
+  animation: vt-fade-out 0.18s cubic-bezier(0.4, 0, 1, 1) both;
+}
+::view-transition-new(root) {
+  animation: vt-fade-in-up 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes vt-fade-out {
+  to { opacity: 0; }
+}
+@keyframes vt-fade-in-up {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none;
+  }
+}
+
+/* 中文排版优化：思源黑体 + 适度字距与断行 */
+body {
+  text-rendering: optimizeLegibility;
+  font-feature-settings: "kern" 1;
+}
+.prose {
+  letter-spacing: 0.01em;
+  word-break: break-word;
+  overflow-wrap: break-word;
+}
+.prose p {
+  line-height: 1.85;
+  text-align: justify;
+  text-justify: inter-ideograph;
+}
+
+/* 代码块：限宽横滚（折叠框内也不能撑破容器），复制按钮带文字更易发现 */
+.ryuchan-code {
+  max-width: 100%;
+}
+.ryuchan-code-content {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+}
+.btn-copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem 0.6rem;
+  border-radius: 0.5rem;
+  font-size: 0.8rem;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+.btn-copy:hover {
+  background-color: oklch(var(--bc) / 0.1);
+}
+.btn-copy::after {
+  content: "复制";
+}
+.btn-copy.copy-success::after {
+  content: "已复制";
+}
+
+/* 折叠框内容限宽：daisyUI collapse-content 是 grid，子元素 min-content 会撑破容器 */
+details.collapse {
+  min-width: 0;
+  max-width: 100%;
+}
+details.collapse .collapse-content {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+}
+details.collapse .collapse-content > div {
+  min-width: 0;
+  max-width: 100%;
+}
+details.collapse {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* 滚动入场动画：文章卡进入视口时淡入上浮 */
+.reveal {
+  opacity: 0;
+  transform: translateY(28px);
+  transition: opacity 0.6s cubic-bezier(0.16, 1, 0.3, 1), transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: opacity, transform;
+}
+.reveal.revealed {
+  opacity: 1;
+  transform: translateY(0);
+}
+@media (prefers-reduced-motion: reduce) {
+  .reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
 }

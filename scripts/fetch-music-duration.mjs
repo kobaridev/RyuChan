@@ -25,6 +25,20 @@ function formatDuration(seconds) {
   return `${minutes.toString().padStart(2, '0')}:${remainingSeconds.toString().padStart(2, '0')}`;
 }
 
+// 签名 URL 的 auth/r 参数每次请求都变，缓存与指纹必须按去掉签名参数的 URL 匹配，
+// 否则时长缓存永远失效、每次构建全量重抓。
+function normalizeUrlKey(url) {
+  if (!url) return url;
+  try {
+    const u = new URL(url);
+    u.searchParams.delete('auth');
+    u.searchParams.delete('r');
+    return u.toString();
+  } catch {
+    return url;
+  }
+}
+
 function sleep(ms) {
   return new Promise(r => setTimeout(r, ms));
 }
@@ -360,7 +374,7 @@ async function fetchMusicDuration() {
         existingData = parsed;
       }
       existingData.songs.forEach(s => {
-        if (s.url && s.duration) urlToDuration.set(s.url, s.duration);
+        if (s.url && s.duration) urlToDuration.set(normalizeUrlKey(s.url), s.duration);
       });
       existingUrlFingerprint = existingData._urlFingerprint || null;
       existingConfigFingerprint = existingData._configFingerprint || null;
@@ -421,16 +435,17 @@ async function fetchMusicDuration() {
       playlistSongs[playlist.id] = [];
 
       for (const song of songs) {
-        if (!seenUrls.has(song.url)) {
-          seenUrls.add(song.url);
-          if (urlToDuration.has(song.url)) {
-            song.duration = urlToDuration.get(song.url);
+        const key = normalizeUrlKey(song.url);
+        if (!seenUrls.has(key)) {
+          seenUrls.add(key);
+          if (urlToDuration.has(key)) {
+            song.duration = urlToDuration.get(key);
           }
           allSongs.push(song);
-          urlToSong.set(song.url, song);
+          urlToSong.set(key, song);
           playlistSongs[playlist.id].push(song);
         } else {
-          playlistSongs[playlist.id].push(urlToSong.get(song.url));
+          playlistSongs[playlist.id].push(urlToSong.get(key));
         }
       }
     }

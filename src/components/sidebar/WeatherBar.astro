@@ -1,0 +1,163 @@
+---
+import { Icon } from "astro-icon/components";
+import { WEATHER_CONFIG } from "@config";
+
+const { city = "上海", latitude = 31.23, longitude = 121.47 } = WEATHER_CONFIG;
+---
+
+<div class="card-base bg-base-100 rounded-2xl shadow-lg border border-base-200 p-3 mb-4">
+  <div class="flex items-center justify-between mb-2">
+    <div class="weather-place font-bold transition text-lg text-base-content relative ml-4 before:w-1 before:h-4 before:rounded-md before:bg-primary before:absolute before:left-[-16px] before:top-[5.5px]">
+      天气
+    </div>
+    <button
+      type="button"
+      class="btn btn-ghost btn-xs gap-1 weather-loc-btn opacity-70 hover:opacity-100"
+      aria-label="用我的位置"
+    >
+      <Icon name="lucide:map-pin" class="w-3.5 h-3.5" />
+      用我的位置
+    </button>
+  </div>
+  <div
+    class="weather-body px-2"
+    data-city={city}
+    data-lat={latitude}
+    data-lon={longitude}
+  >
+    <div class="skeleton h-9 w-3/5 mb-2"></div>
+    <p class="text-sm opacity-60">正在读取天气…</p>
+  </div>
+</div>
+
+<script>
+  const WEATHER_TEXT: Record<number, string> = {
+    0: "☀️ 晴", 1: "🌤 晴间多云", 2: "⛅ 多云", 3: "☁️ 阴",
+    45: "🌫 雾", 48: "🌫 雾凇",
+    51: "🌦 毛毛雨", 53: "🌦 小雨", 55: "🌧 雨",
+    61: "🌧 小雨", 63: "🌧 中雨", 65: "🌧 大雨",
+    71: "🌨 小雪", 73: "🌨 中雪", 75: "❄️ 大雪",
+    80: "🌦 阵雨", 81: "🌧 阵雨", 82: "⛈ 暴雨",
+    95: "⛈ 雷阵雨", 96: "⛈ 雷阵雨伴冰雹", 99: "⛈ 强雷阵雨",
+  };
+  const CACHE_KEY = "ryuchan-weather-v2";
+  const CACHE_TTL = 30 * 60 * 1000;
+
+  interface WeatherData {
+    temp: number;
+    code: number;
+    max: number;
+    min: number;
+    place: string;
+  }
+
+  function renderWeather(el: HTMLElement, d: WeatherData) {
+    const title = el.closest(".card-base")?.querySelector(".weather-place");
+    if (title) title.textContent = d.place;
+    el.innerHTML = `
+      <div class="flex items-center gap-3">
+        <span class="text-4xl font-bold text-base-content leading-none">${Math.round(d.temp)}°C</span>
+        <div class="flex flex-col gap-0.5 border-l border-base-300 pl-3">
+          <span class="font-semibold leading-tight">${WEATHER_TEXT[d.code] || ""}</span>
+          <span class="text-sm opacity-60 leading-tight">↑ ${Math.round(d.max)}°&nbsp;&nbsp;↓ ${Math.round(d.min)}°</span>
+        </div>
+      </div>`;
+  }
+
+  // 逆地理编码：经纬度 → 城市/区名（OpenStreetMap Nominatim，免 key）
+  async function reverseGeocode(lat: number, lon: number): Promise<string> {
+    try {
+      const res = await fetch(
+        `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lon}&format=json&accept-language=zh&zoom=10`,
+      );
+      if (!res.ok) return "你附近";
+      const addr = (await res.json()).address || {};
+      const city = addr.city || addr.town || addr.county || addr.state || "";
+      const district = addr.district || addr.suburb || addr.city_district || "";
+      const place = [city, district && district !== city ? district : ""]
+        .filter(Boolean)
+        .join(" · ");
+      return place || "你附近";
+    } catch {
+      return "你附近";
+    }
+  }
+
+  async function loadWeather(el: HTMLElement, lat: number, lon: number, place: string) {
+    // 30 分钟缓存，避免每次切页都请求
+    try {
+      const cached = JSON.parse(localStorage.getItem(CACHE_KEY) || "null");
+      if (cached && Date.now() - cached.at < CACHE_TTL && cached.place === place) {
+        renderWeather(el, cached.data);
+        return;
+      }
+    } catch {}
+    try {
+      const res = await fetch(
+        `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}` +
+          `&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min&forecast_days=1&timezone=auto`,
+      );
+      if (!res.ok) throw new Error(String(res.status));
+      const json = await res.json();
+      const data: WeatherData = {
+        temp: json.current.temperature_2m,
+        code: json.current.weather_code,
+        max: json.daily.temperature_2m_max[0],
+        min: json.daily.temperature_2m_min[0],
+        place,
+      };
+      try {
+        localStorage.setItem(CACHE_KEY, JSON.stringify({ at: Date.now(), place, data }));
+      } catch {}
+      renderWeather(el, data);
+    } catch {
+      el.innerHTML = `<p class="text-sm opacity-60">🌦 天气暂时读不到，稍后再来看看。</p>`;
+    }
+  }
+
+  // IP 自动定位访客城市（ipwho.is，免 key），失败回退配置默认城市
+  async function autoLocate(): Promise<{ lat: number; lon: number; place: string } | null> {
+    try {
+      const cached = JSON.parse(localStorage.getItem("ryuchan-weather-loc") || "null");
+      if (cached && Date.now() - cached.at < 24 * 60 * 60 * 1000) return cached.loc;
+    } catch {}
+    try {
+      const res = await fetch("https://ipwho.is/?lang=zh-CN");
+      if (!res.ok) return null;
+      const d = await res.json();
+      if (!d.success || !d.city) return null;
+      const loc = { lat: d.latitude, lon: d.longitude, place: d.city };
+      try {
+        localStorage.setItem("ryuchan-weather-loc", JSON.stringify({ at: Date.now(), loc }));
+      } catch {}
+      return loc;
+    } catch {
+      return null;
+    }
+  }
+
+  async function initWeather() {
+    const el = document.querySelector<HTMLElement>(".weather-body");
+    if (!el || el.dataset.ready) return;
+    el.dataset.ready = "1";
+    const city = el.dataset.city || "上海";
+    const lat = parseFloat(el.dataset.lat || "31.23");
+    const lon = parseFloat(el.dataset.lon || "121.47");
+    const auto = await autoLocate();
+    if (auto) loadWeather(el, auto.lat, auto.lon, auto.place);
+    else loadWeather(el, lat, lon, city);
+    document.querySelector(".weather-loc-btn")?.addEventListener("click", () => {
+      navigator.geolocation?.getCurrentPosition(
+        async (pos) => {
+          const { latitude, longitude } = pos.coords;
+          const place = await reverseGeocode(latitude, longitude);
+          loadWeather(el, latitude, longitude, place);
+        },
+        () => loadWeather(el, lat, lon, city),
+      );
+    });
+  }
+
+  document.addEventListener("astro:page-load", initWeather);
+  initWeather();
+</script>
