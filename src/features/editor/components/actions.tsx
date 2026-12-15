@@ -77,22 +77,6 @@ export function WriteActions() {
 
 	return (
 		<>
-			{loading && (
-				<div className="fixed inset-0 z-50 flex items-center justify-center bg-base-100/70 backdrop-blur-md">
-					<div className="flex flex-col items-center gap-4 rounded-3xl bg-base-100 px-10 py-8 shadow-2xl border border-base-200">
-						<div className="relative h-14 w-14">
-							<div className="absolute inset-0 animate-ping rounded-full bg-primary/30" />
-							<div className="absolute inset-2 animate-pulse rounded-full bg-primary/80" />
-							<div className="absolute inset-0 flex items-center justify-center text-2xl">✍️</div>
-						</div>
-						<div className="text-base font-semibold">处理中…</div>
-						<div className="h-1.5 w-44 overflow-hidden rounded-full bg-base-200">
-							<div className="h-full w-1/2 animate-[loading-slide_1.2s_ease-in-out_infinite] rounded-full bg-primary" />
-						</div>
-					</div>
-					<style>{`@keyframes loading-slide { 0% { transform: translateX(-100%);} 100% { transform: translateX(300%);} }`}</style>
-				</div>
-			)}
 
 			<input
 				ref={keyInputRef}
@@ -107,7 +91,15 @@ export function WriteActions() {
 			/>
 			<input ref={mdInputRef} type='file' accept='.md' className='hidden' onChange={handleMdFileChange} />
 
-			<ul className='flex items-center justify-end gap-2 px-4 md:px-6 pt-[5.25rem] pb-2 max-w-[1400px] mx-auto w-full'>
+			<ul className='flex items-center gap-2 px-4 md:px-6 pt-[4.75rem] pb-2 max-w-[1400px] mx-auto w-full'>
+				<li className='mr-auto flex items-center gap-2 text-sm opacity-70 min-h-8'>
+					{loading && (
+						<>
+							<span className='loading loading-spinner loading-sm text-primary' />
+							<span>处理中…</span>
+						</>
+					)}
+				</li>
 				{mode === 'edit' && (
 					<>
 						<motion.div initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }} className='flex items-center gap-2'>
