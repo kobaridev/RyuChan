@@ -43,7 +43,10 @@
 - ✅ 网站导航（分类资源导航，支持搜索和筛选）  
 - ✅ 静态页面（About、Friends、Projects 页面）  
 - ✅ 文章增强功能（阅读统计、赞赏、分享）
-- ✅ 音乐播放器（Meting 歌单 + 自定义歌单，全局播放、全屏歌词）
+- ✅ 音乐播放器（Meting 歌单 + 自定义歌单，全局播放、全屏歌词，歌词签名失效自动兜底）
+- ✅ 天气组件（侧边栏自动识别访客城市，Open-Meteo 免 key）
+- ✅ MDX 组件（提示框/折叠/Diff 图片对比/链接卡等 17 个，编辑器一键插入、发布自动补 import）
+- ✅ 思源黑体中文排版、首页文章卡滚动入场动画、页面切换交叉淡化
 - ✅ 相册与照片墙（在线管理，拍立得风格展示）
 - ✅ 评论系统三选一（Twikoo / Waline / Giscus），Umami 统计  
 
@@ -55,7 +58,8 @@ RyuChan 提供了强大的在线文章发布功能，让你无需本地开发环
 
 ### 🚀 核心功能  
 
-- **📝 富文本编辑器**: 支持Markdown语法，提供快捷键操作（Ctrl+B加粗、Ctrl+I斜体、Ctrl+K链接）  
+- **📝 编辑器**: 固定格式工具栏（标题/粗斜删/代码/链接/列表/引用/表格）+ 内容独立滚动，快捷键 Ctrl+B/I/K，右侧封面/文章设置/图片折叠面板
+- **🧩 MDX 组件菜单**: 工具栏一键插入 17 个 MDX 组件，选 .mdx 格式发布时自动注入 import，不用手写  
 - **🖼️ 图片管理**: 支持本地上传和URL链接，拖拽操作，自动生成Markdown引用  
 - **🎨 封面设置**: 拖拽或上传图片作为文章封面  
 - **👀 实时预览**: 边写边预览，所见即所得的渲染效果  
@@ -205,14 +209,24 @@ src/data/               # 友链 friends.yaml、项目 projects.yaml、导航 na
                         # 相册 albums.json、音乐 music.json 与自定义歌单 music-custom/
 public/                 # 图片等静态资源（文章配图在 public/images/）
 src/pages/              # 页面路由
-src/components/         # 组件（write/ 为在线编辑，music/ 为播放器）
+src/components/         # 组件（mdx/ 为文章组件，sidebar/ 含天气组件）
+src/features/           # editor/ 在线编辑，music/ 音乐播放器
 ```
 
 ## 🎵 音乐
 
-- 歌单在 `ryuchan.config.yaml` 的 `music.playlists` 配置，支持网易云 / QQ 音乐（Meting API）和自定义歌单。
+- 歌单在 `ryuchan.config.yaml` 的 `music.playlists` 配置，支持网易云 / QQ 音乐（Meting API，默认 `https://meting.sdcom.top/api`，可在 `music.api` 改）和自定义歌单。
+- 注意：公共 Meting 实例没有会员 Cookie，VIP 歌曲无法播放；需要的话可自部署 Meting-API 并填自己的 Cookie。
 - 自定义歌单放在 `src/data/music-custom/*.yaml`，格式见目录内示例；在 `/config` 里也能可视化编辑。
-- 构建前会自动抓取歌曲时长并缓存到 `src/data/music.json`（`pnpm prefetch:music` 可手动触发）。
+- 构建前会自动抓取歌曲时长并缓存到 `src/data/music.json`（`pnpm prefetch:music` 可手动触发）；缓存按去签名参数的 URL 匹配，命中时约 1 秒。
+
+## 🌤️ 天气组件
+
+侧边栏分类上方显示天气：自动按 IP 识别访客城市并显示在标题位置，温度右侧显示状况与今日高低温；「用我的位置」可精确定位到区。在 `ryuchan.config.yaml` 的 `weather` 段改默认城市或关闭（`enable: false`）。数据来自 Open-Meteo，免费免 key。
+
+## ⚡ 构建说明
+
+完整构建约 40 秒：已移除压缩插件（平台自带 gzip/brotli）、音乐时长走缓存、页面开启 prefetch 预加载。部署只用平台 Git 集成（Vercel / Cloudflare Workers Builds），不要再加 Actions 部署工作流，避免重复构建。
 
 ## 🔄 从双仓分离版迁移
 
