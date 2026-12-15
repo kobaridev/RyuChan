@@ -40,15 +40,14 @@ const { city = "上海", latitude = 31.23, longitude = 121.47 } = WEATHER_CONFIG
     80: "🌦 阵雨", 81: "🌧 阵雨", 82: "⛈ 暴雨",
     95: "⛈ 雷阵雨", 96: "⛈ 雷阵雨伴冰雹", 99: "⛈ 强雷阵雨",
   };
-  const CACHE_KEY = "ryuchan-weather";
+  const CACHE_KEY = "ryuchan-weather-v2";
   const CACHE_TTL = 30 * 60 * 1000;
 
   interface WeatherData {
     temp: number;
-    feels: number;
-    humidity: number;
-    wind: number;
     code: number;
+    max: number;
+    min: number;
     place: string;
   }
 
@@ -56,11 +55,13 @@ const { city = "上海", latitude = 31.23, longitude = 121.47 } = WEATHER_CONFIG
     const title = el.closest(".card-base")?.querySelector(".weather-place");
     if (title) title.textContent = d.place;
     el.innerHTML = `
-      <div class="flex items-baseline gap-2">
-        <span class="text-3xl font-bold text-base-content">${Math.round(d.temp)}°C</span>
-        <span class="font-semibold opacity-80">${WEATHER_TEXT[d.code] || ""}</span>
-      </div>
-      <p class="text-sm opacity-60 mt-1">体感 ${Math.round(d.feels)}°C · 湿度 ${d.humidity}% · 风速 ${d.wind} km/h</p>`;
+      <div class="flex items-center gap-3">
+        <span class="text-4xl font-bold text-base-content leading-none">${Math.round(d.temp)}°C</span>
+        <div class="flex flex-col gap-0.5 border-l border-base-300 pl-3">
+          <span class="font-semibold leading-tight">${WEATHER_TEXT[d.code] || ""}</span>
+          <span class="text-sm opacity-60 leading-tight">↑ ${Math.round(d.max)}°&nbsp;&nbsp;↓ ${Math.round(d.min)}°</span>
+        </div>
+      </div>`;
   }
 
   // 逆地理编码：经纬度 → 城市/区名（OpenStreetMap Nominatim，免 key）
@@ -94,16 +95,15 @@ const { city = "上海", latitude = 31.23, longitude = 121.47 } = WEATHER_CONFIG
     try {
       const res = await fetch(
         `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}` +
-          `&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m&timezone=auto`,
+          `&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min&forecast_days=1&timezone=auto`,
       );
       if (!res.ok) throw new Error(String(res.status));
-      const cur = (await res.json()).current;
+      const json = await res.json();
       const data: WeatherData = {
-        temp: cur.temperature_2m,
-        feels: cur.apparent_temperature,
-        humidity: cur.relative_humidity_2m,
-        wind: cur.wind_speed_10m,
-        code: cur.weather_code,
+        temp: json.current.temperature_2m,
+        code: json.current.weather_code,
+        max: json.daily.temperature_2m_max[0],
+        min: json.daily.temperature_2m_min[0],
         place,
       };
       try {
