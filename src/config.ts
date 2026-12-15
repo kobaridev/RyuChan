@@ -80,6 +80,14 @@ export const MUSIC_CONFIG = config.music || {
   playlists: []
 };
 
+// 天气组件配置（Open-Meteo，免 key）
+export const WEATHER_CONFIG = {
+  enable: config.weather?.enable ?? true,
+  city: config.weather?.city || '上海',
+  latitude: config.weather?.latitude ?? 31.23,
+  longitude: config.weather?.longitude ?? 121.47,
+};
+
 // 音乐 API 基址（Meting 兼容）
 export const MUSIC_API = config.music?.api || 'https://meting.sdcom.top/api';
 
