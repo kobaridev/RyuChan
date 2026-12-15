@@ -1693,3 +1693,19 @@ body.am-fullscreen-open footer {
     animation: none;
   }
 }
+
+/* 中文排版优化：思源黑体 + 适度字距与断行 */
+body {
+  text-rendering: optimizeLegibility;
+  font-feature-settings: "kern" 1;
+}
+.prose {
+  letter-spacing: 0.01em;
+  word-break: break-word;
+  overflow-wrap: break-word;
+}
+.prose p {
+  line-height: 1.85;
+  text-align: justify;
+  text-justify: inter-ideograph;
+}

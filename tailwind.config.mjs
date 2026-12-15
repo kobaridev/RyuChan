@@ -23,7 +23,7 @@ export default {
         "neu-in": "var(--shadow-neu-in)",
       },
       fontFamily: {
-        sans: ['"M PLUS Rounded 1c"', '"Nunito"', '"Noto Sans SC"', "sans-serif"],
+        sans: ['"Nunito"', '"Noto Sans SC"', '"PingFang SC"', '"Hiragino Sans GB"', '"Microsoft YaHei"', "sans-serif"],
         banner: ['"ZCOOL KuaiLe"', "cursive"],
         mono: ['"JetBrains Mono"', "monospace"],
       },

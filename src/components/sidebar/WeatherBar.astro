@@ -113,14 +113,37 @@ const { city = "上海", latitude = 31.23, longitude = 121.47 } = WEATHER_CONFIG
     }
   }
 
-  function initWeather() {
+  // IP 自动定位访客城市（ipwho.is，免 key），失败回退配置默认城市
+  async function autoLocate(): Promise<{ lat: number; lon: number; place: string } | null> {
+    try {
+      const cached = JSON.parse(localStorage.getItem("ryuchan-weather-loc") || "null");
+      if (cached && Date.now() - cached.at < 24 * 60 * 60 * 1000) return cached.loc;
+    } catch {}
+    try {
+      const res = await fetch("https://ipwho.is/?lang=zh-CN");
+      if (!res.ok) return null;
+      const d = await res.json();
+      if (!d.success || !d.city) return null;
+      const loc = { lat: d.latitude, lon: d.longitude, place: d.city };
+      try {
+        localStorage.setItem("ryuchan-weather-loc", JSON.stringify({ at: Date.now(), loc }));
+      } catch {}
+      return loc;
+    } catch {
+      return null;
+    }
+  }
+
+  async function initWeather() {
     const el = document.querySelector<HTMLElement>(".weather-body");
     if (!el || el.dataset.ready) return;
     el.dataset.ready = "1";
     const city = el.dataset.city || "上海";
     const lat = parseFloat(el.dataset.lat || "31.23");
     const lon = parseFloat(el.dataset.lon || "121.47");
-    loadWeather(el, lat, lon, city);
+    const auto = await autoLocate();
+    if (auto) loadWeather(el, auto.lat, auto.lon, auto.place);
+    else loadWeather(el, lat, lon, city);
     document.querySelector(".weather-loc-btn")?.addEventListener("click", () => {
       navigator.geolocation?.getCurrentPosition(
         async (pos) => {
