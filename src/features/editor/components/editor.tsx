@@ -198,6 +198,7 @@ export function WriteEditor() {
 		{ name: 'TimeLine', label: '时间线', template: '\n<TimeLine items={[{ year: "2025", event: "事件" }, { year: "2026", event: "事件" }]} />\n' }
 	]
 	const [componentMenuOpen, setComponentMenuOpen] = useState(false)
+	const [componentMenuPos, setComponentMenuPos] = useState({ top: 0, left: 0 })
 
 	const toolbarBtn = 'flex size-8 items-center justify-center rounded-lg transition-colors hover:bg-black/5 dark:hover:bg-white/10'
 	const divider = <span className='mx-1.5 h-5 w-px shrink-0 bg-black/10 dark:bg-white/10' />
@@ -255,7 +256,11 @@ export function WriteEditor() {
 						aria-label='插入 MDX 组件'
 						className='flex h-8 items-center gap-1 rounded-lg px-2 text-sm transition-colors hover:bg-black/5 dark:hover:bg-white/10'
 						onMouseDown={e => e.preventDefault()}
-						onClick={() => setComponentMenuOpen(open => !open)}>
+						onClick={e => {
+							const rect = e.currentTarget.getBoundingClientRect()
+							setComponentMenuPos({ top: rect.bottom + 6, left: Math.min(rect.left, window.innerWidth - 300) })
+							setComponentMenuOpen(open => !open)
+						}}>
 						<Blocks {...iconProps} />
 						组件
 						<ChevronDown size={14} strokeWidth={1.8} className={componentMenuOpen ? 'rotate-180 transition-transform' : 'transition-transform'} />
@@ -263,7 +268,7 @@ export function WriteEditor() {
 					{componentMenuOpen && (
 						<>
 							<div className='fixed inset-0 z-10' onClick={() => setComponentMenuOpen(false)} />
-							<div className='absolute left-0 top-full z-20 mt-1 grid max-h-[420px] w-72 grid-cols-2 gap-0.5 overflow-y-auto rounded-2xl border border-base-200 bg-base-100 p-2 shadow-xl'>
+							<div style={{ top: componentMenuPos.top, left: componentMenuPos.left }} className='fixed z-50 grid max-h-[420px] w-72 grid-cols-2 gap-0.5 overflow-y-auto rounded-2xl border border-base-200 bg-base-100 p-2 shadow-xl'>
 								{mdxComponents.map(c => (
 									<button
 										key={c.name}
