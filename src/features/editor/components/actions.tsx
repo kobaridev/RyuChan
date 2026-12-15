@@ -91,7 +91,7 @@ export function WriteActions() {
 			/>
 			<input ref={mdInputRef} type='file' accept='.md' className='hidden' onChange={handleMdFileChange} />
 
-			<ul className='flex items-center gap-2 px-4 md:px-6 pt-[4.75rem] pb-2 max-w-[1400px] mx-auto w-full'>
+			<ul className='flex items-center gap-2 px-4 md:px-6 pt-1 pb-2 max-w-[1400px] mx-auto w-full'>
 				<li className='mr-auto flex items-center gap-2 text-sm opacity-70 min-h-8'>
 					{loading && (
 						<>

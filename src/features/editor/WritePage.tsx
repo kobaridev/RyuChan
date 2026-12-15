@@ -37,7 +37,7 @@ export default function WritePage({ categories = [] }: WritePageProps) {
         <>
             <Toaster
                 position="top-left"
-                offset={{ top: 132, left: 24 }}
+                offset={{ top: 150, left: 72 }}
                 toastOptions={{
                     className: 'rounded-full border border-base-200 bg-base-100/90 shadow-lg backdrop-blur-md',
                     style: {
