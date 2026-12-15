@@ -11,10 +11,10 @@ const { prevPost, nextPost } = Astro.props;
 
 <div class="post-navigation">
   {
-    prevPost ? (
-      <a href={`/blog/${prevPost.slug}`} class="nav-card group" data-pagefind-ignore>
+    nextPost ? (
+      <a href={`/blog/${nextPost.slug}`} class="nav-card group" data-pagefind-ignore>
         <div class="nav-label">← 更新一篇</div>
-        <div class="nav-title group-hover:text-primary">{prevPost.data.title}</div>
+        <div class="nav-title group-hover:text-primary">{nextPost.data.title}</div>
       </a>
     ) : (
       <div class="nav-card empty">
@@ -25,10 +25,10 @@ const { prevPost, nextPost } = Astro.props;
   }
 
   {
-    nextPost ? (
-      <a href={`/blog/${nextPost.slug}`} class="nav-card group text-right" data-pagefind-ignore>
+    prevPost ? (
+      <a href={`/blog/${prevPost.slug}`} class="nav-card group text-right" data-pagefind-ignore>
         <div class="nav-label">更早一篇 →</div>
-        <div class="nav-title group-hover:text-primary">{nextPost.data.title}</div>
+        <div class="nav-title group-hover:text-primary">{prevPost.data.title}</div>
       </a>
     ) : (
       <div class="nav-card empty text-right">
