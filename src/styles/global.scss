@@ -1755,3 +1755,22 @@ details.collapse .collapse-content > div {
 details.collapse {
   grid-template-columns: minmax(0, 1fr);
 }
+
+/* 滚动入场动画：文章卡进入视口时淡入上浮 */
+.reveal {
+  opacity: 0;
+  transform: translateY(28px);
+  transition: opacity 0.6s cubic-bezier(0.16, 1, 0.3, 1), transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: opacity, transform;
+}
+.reveal.revealed {
+  opacity: 1;
+  transform: translateY(0);
+}
+@media (prefers-reduced-motion: reduce) {
+  .reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
