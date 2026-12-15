@@ -3,8 +3,6 @@ import ProfileBar from "./sidebar/ProfileBar.astro";
 import ToolBar from "./sidebar/ToolBar.astro";
 import TOCBar from "./sidebar/TOCBar.astro";
 import SearchBar from "./sidebar/SearchBar.astro";
-import WeatherBar from "./sidebar/WeatherBar.astro";
-import { WEATHER_CONFIG } from "@config";
 
 interface Props {
   headings?: Array<{
@@ -22,13 +20,6 @@ const { headings = [], showTOC = true } = Astro.props as Props;
 <div class="relative mb-4">
   <ProfileBar />
 </div>
-{
-  WEATHER_CONFIG.enable && (
-    <div class="relative mb-4">
-      <WeatherBar />
-    </div>
-  )
-}
 <div class="relative mb-4">
   <SearchBar />
 </div>
