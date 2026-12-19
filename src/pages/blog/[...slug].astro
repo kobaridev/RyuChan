@@ -44,7 +44,13 @@ interface Props {
 }
 
 const { blog, prevPost, nextPost } = Astro.props;
-const { Content, remarkPluginFrontmatter, headings } = await blog.render();
+const { Content, remarkPluginFrontmatter, headings: rawHeadings } =
+  await blog.render();
+// 与 rehypeDemoteH1 的智能偏移保持一致：正文 # 起手时目录层级整体 +1，
+// 使目录缩进与渲染后的标题层级对齐；## 起手不变。
+const headings = rawHeadings.some((h) => h.depth === 1)
+  ? rawHeadings.map((h) => ({ ...h, depth: Math.min(h.depth + 1, 6) }))
+  : rawHeadings;
 const displayDate = blog.data.pubDate
   ? dayjs(blog.data.pubDate).format(DATE_FORMAT)
   : "";
