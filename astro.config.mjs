@@ -12,6 +12,7 @@ import { CODE_THEME, USER_SITE, GITHUB_CONFIG } from "./src/config.ts";
 import updateConfig from "./src/integration/updateConfig.ts";
 
 import { remarkReadingTime } from "./src/plugins/remark-reading-time.mjs";
+import { rehypeDemoteH1 } from "./src/plugins/rehype-demote-h1.mjs";
 
 // https://astro.build/config
 export default defineConfig({
@@ -221,7 +222,7 @@ export default defineConfig({
       ],
     },
     remarkPlugins: [remarkMath, remarkReadingTime],
-    rehypePlugins: [rehypeKatex, [
+    rehypePlugins: [rehypeDemoteH1, rehypeKatex, [
       rehypeExternalLinks,
       {
         content: { type: "text", value: "↗" },
