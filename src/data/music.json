@@ -1706,11 +1706,7 @@
         "17933567326": 55,
         "7039749142": 99,
         "7559655733": 39,
-        "17966019560": 50,
-        "01-zhoujielun": 0,
-        "02-gufeng": 0,
-        "03-acg": 0,
-        "04-quiet": 0
+        "17966019560": 50
     },
     "playlistSongs": {
         "17933567326": [
@@ -3421,11 +3417,7 @@
                 "url": "https://music.kobari.de5.net/api?server=netease&type=url&id=2022069283",
                 "lrc": "https://music.kobari.de5.net/api?server=netease&type=yrc&id=2022069283"
             }
-        ],
-        "01-zhoujielun": [],
-        "02-gufeng": [],
-        "03-acg": [],
-        "04-quiet": []
+        ]
     },
     "_urlFingerprint": "200c33ff633c7864a633fa93f25f3d2b34aadc2517ad96cff4c0cdbd3497ed0c",
     "_configFingerprint": "6bfdc74398b67cb1d726bdd23c985be0e82ef93b3eacbf7eec56fff69b99a638"
