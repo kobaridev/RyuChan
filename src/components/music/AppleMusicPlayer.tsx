@@ -46,6 +46,9 @@ interface MusicEngine {
   isShuffle: boolean;
   repeatMode: "all" | "one" | "off";
   activePlaylistId?: string;
+  browseList?: AppleMusicSong[];
+  browsePlaylistId?: string;
+  playBrowseSong?: (index: number) => void;
   audio: HTMLAudioElement;
   loadSong: (index: number, autoPlay?: boolean) => void;
   togglePlay: () => void;
@@ -103,6 +106,7 @@ function formatTime(sec: number): string {
 export default function AppleMusicPlayer({
   list,
   playlists,
+  playlistSongs,
   onClose,
 }: AppleMusicPlayerProps) {
   const rootRef = useRef<HTMLDivElement>(null);
@@ -128,6 +132,9 @@ export default function AppleMusicPlayer({
   });
   const [songs, setSongs] = useState<AppleMusicSong[]>(list);
   const [playlistId, setPlaylistId] = useState("all");
+  /* 浏览歌单与播放队列分离：点 chips 只浏览，点具体歌曲才成为队列 */
+  const [browseId, setBrowseId] = useState("all");
+  const [browseSongs, setBrowseSongs] = useState<AppleMusicSong[] | null>(null);
   const [playing, setPlaying] = useState(false);
   const [shuffle, setShuffle] = useState(false);
   const [repeat, setRepeat] = useState<"all" | "one" | "off">("all");
@@ -198,6 +205,7 @@ export default function AppleMusicPlayer({
     if (eng) {
       setSongs(eng.playlist.length > 0 ? eng.playlist : list);
       setPlaylistId(eng.activePlaylistId ?? "all");
+      setBrowseId(eng.activePlaylistId ?? "all");
       setVolume(eng.audio.volume);
       syncSong(eng);
     }
@@ -351,17 +359,50 @@ export default function AppleMusicPlayer({
     setTime(sec);
   }, []);
 
+  const browsingQueue = browseSongs === null || browseId === playlistId;
+  const displaySongs = browsingQueue ? songs : browseSongs;
+
+  const browsePlaylist = useCallback((id: string) => {
+    setBrowseId(id);
+    setSearch("");
+    const eng = getEngine();
+    if (id === (eng?.activePlaylistId ?? "all")) {
+      setBrowseSongs(null);
+    } else {
+      setBrowseSongs(playlistSongs[id]?.length ? [...playlistSongs[id]] : []);
+    }
+  }, [playlistSongs]);
+
   const selectSong = useCallback((idx: number) => {
-    getEngine()?.loadSong(idx, true);
-  }, []);
+    const eng = getEngine();
+    if (!eng) return;
+    if (browseSongs !== null && browseId !== (eng.activePlaylistId ?? "all")) {
+      eng.browseList = browseSongs;
+      eng.browsePlaylistId = browseId;
+      eng.playBrowseSong?.(idx);
+      setSongs([...eng.playlist]);
+      setPlaylistId(browseId);
+      setBrowseSongs(null);
+      setIndex(eng.currentIndex);
+    } else {
+      eng.loadSong(idx, true);
+    }
+  }, [browseSongs, browseId]);
 
   const reorderPlaylist = useCallback((fromIndex: number, toIndex: number) => {
     const eng = getEngine();
     if (!eng || fromIndex === toIndex) return;
+    if (browseSongs !== null && browseId !== (eng.activePlaylistId ?? "all")) {
+      const next = [...browseSongs];
+      const [moved] = next.splice(fromIndex, 1);
+      next.splice(toIndex, 0, moved);
+      setBrowseSongs(next);
+      return;
+    }
     eng.reorderPlaylist(fromIndex, toIndex);
     setSongs([...eng.playlist]);
     setIndex(eng.currentIndex);
-  }, []);
+  }, [browseSongs, browseId]);
 
   const toggleShuffle = useCallback(() => {
     const eng = getEngine();
@@ -395,7 +436,8 @@ export default function AppleMusicPlayer({
 
   const progress = duration > 0 ? time / duration : 0;
   const displayDuration = duration > 0 ? duration : 0;
-  const playlistName = playlists.find((playlist) => playlist.id === playlistId)?.name
+  const playlistName = playlists.find((playlist) => playlist.id === browseId)?.name
+    ?? playlists.find((playlist) => playlist.id === playlistId)?.name
     ?? playlists.find((playlist) => playlist.id === "all")?.name
     ?? "全部音乐";
 
@@ -706,8 +748,11 @@ export default function AppleMusicPlayer({
         {queueOpen ? (
           <section className="am-queue-col">
             <UpNextPanel
-              songs={songs}
-              currentIndex={index}
+              songs={displaySongs}
+              currentIndex={browsingQueue ? index : -1}
+              playlists={playlists.filter((pl) => pl.id === "all" || (playlistSongs[pl.id]?.length ?? 0) > 0)}
+              browsePlaylistId={browseId}
+              onBrowsePlaylist={browsePlaylist}
               search={search}
               onSearchChange={setSearch}
               onSelectSong={selectSong}

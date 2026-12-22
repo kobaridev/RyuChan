@@ -397,6 +397,11 @@ export async function fetchLyricLines(
 
   const text = await tryFetch(url);
   if (!text) return null;
+  // 静态快照里网易歌词地址已是 type=yrc，直接按逐字解析
+  if (isWordLyric(text)) {
+    const lines = parseWordLyricToLines(text);
+    if (lines.length > 0) return lines;
+  }
   const lines = parseLrcToLines(text);
   return lines.length > 0 ? lines : null;
 }

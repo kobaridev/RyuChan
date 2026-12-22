@@ -1,7 +1,7 @@
 import { memo, useCallback, useEffect, useMemo, useRef } from "react";
 import { usePointerReorder } from "./use-pointer-reorder";
 import { GripVertical } from "lucide-react";
-import { matchesSongQuery, type AppleMusicSong } from "./lrc";
+import { matchesSongQuery, type AppleMusicPlaylist, type AppleMusicSong } from "./lrc";
 import { CloseIcon, SearchIcon } from "./icons";
 import { cn } from "@/lib/utils";
 
@@ -14,6 +14,9 @@ interface UpNextPanelProps {
   onReorder: (fromIndex: number, toIndex: number) => void;
   onClose: () => void;
   playlistName: string;
+  playlists?: AppleMusicPlaylist[];
+  browsePlaylistId?: string;
+  onBrowsePlaylist?: (id: string) => void;
   className?: string;
 }
 
@@ -26,6 +29,9 @@ export default function UpNextPanel({
   onReorder,
   onClose,
   playlistName,
+  playlists,
+  browsePlaylistId,
+  onBrowsePlaylist,
   className,
 }: UpNextPanelProps) {
   const filtered = useMemo(() => {
@@ -88,6 +94,25 @@ export default function UpNextPanel({
         </button>
       </header>
 
+
+      {/* 歌单选择：横向 chips，点歌单只浏览不切歌 */}
+      {playlists && playlists.length > 1 && onBrowsePlaylist && (
+        <div className="am-noselect flex shrink-0 gap-2 overflow-x-auto px-5 pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {playlists.map((pl) => (
+            <button
+              key={pl.id}
+              type="button"
+              onClick={() => onBrowsePlaylist(pl.id)}
+              className={cn(
+                "shrink-0 rounded-full px-3.5 py-1.5 text-sm font-semibold transition-colors",
+                pl.id === browsePlaylistId ? "bg-white text-black" : "bg-white/10 text-white/70 hover:bg-white/20 hover:text-white",
+              )}
+            >
+              {pl.name}
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* 搜索：输入过滤当前列表 */}
       <div className="shrink-0 px-5 pb-3">

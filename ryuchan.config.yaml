@@ -171,7 +171,7 @@ weather:
   latitude: 31.23
   longitude: 121.47
 music:
-  api: https://meting.sdcom.top/api
+  api: https://music.kobari.de5.net/api
   playlists:
   - id: '17933567326'
     name: 我的喜欢
