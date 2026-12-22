@@ -1,10 +1,11 @@
 ---
+import LyricTab from "@/components/music/LyricTab";
+
 interface MusicItem {
     url: string;
     cover: string;
     title: string;
     artist: string;
-    duration?: string;
 }
 
 interface PlaylistEntry {
@@ -29,13 +30,12 @@ const currentSrc = src || (list && list[0] ? list[0].url : "");
 const currentCover = cover || (list && list[0] ? list[0].cover : "");
 const currentTitle = title || (list && list[0] ? list[0].title : "");
 const currentArtist = artist || (list && list[0] ? list[0].artist : "");
-const lrcUrl = currentSrc ? currentSrc.replace(/\.[^/.]+$/, ".lrc") : "";
 const playlistData = list ? JSON.stringify(list) : "[]";
 const playlistListData = playlists ? JSON.stringify(playlists) : "[]";
 const playlistSongsData = JSON.stringify(playlistSongs);
 ---
 
-<div class="music-player-widget animate-in fade-in slide-in-from-bottom-4 duration-500" data-src={currentSrc} data-lrc={lrcUrl} data-title={currentTitle} data-artist={currentArtist} data-cover={currentCover} data-playlist={playlistData} data-playlist-list={playlistListData} data-playlist-songs={playlistSongsData}>
+<div class="music-player-widget animate-in fade-in slide-in-from-bottom-4 duration-500" data-src={currentSrc} data-title={currentTitle} data-artist={currentArtist} data-cover={currentCover} data-playlist={playlistData} data-playlist-list={playlistListData} data-playlist-songs={playlistSongsData}>
   <div class="bg-neu-base shadow-neu-out rounded-[40px] p-6 md:p-8 relative overflow-hidden">
     <div class="flex flex-col lg:flex-row gap-8 lg:gap-10 min-h-[560px]">
 
@@ -132,11 +132,8 @@ const playlistSongsData = JSON.stringify(playlistSongs);
       <!-- ============ RIGHT COLUMN (1/2) - Lyrics / Song List ============ -->
       <div class="lg:w-1/2 flex flex-col">
         <!-- Main Screen -->
-        <div class="flex-1 relative rounded-[24px] overflow-hidden flex flex-col shadow-neu-in border border-neu-border bg-neu-base min-h-[440px] transition-colors duration-300">
-          <div class="absolute inset-0 z-0 opacity-20 dark:opacity-40 overflow-hidden">
-            <img id="player-bg-cover" class="w-full h-full object-cover blur-[50px] scale-150 transition-all duration-700" alt="" src={cover || "https://music.apple.com/assets/product/1000/images/default-cover-icon-d36802.svg"}>
-          </div>
-          <div class="absolute inset-0 z-[1] bg-white/40 dark:bg-black/40 pointer-events-none mix-blend-overlay dark:mix-blend-normal"></div>
+        <!-- 固定主题色层级背景（不取封面色，适配所有 daisyUI 主题，歌词可读性优先） -->
+        <div class="flex-1 relative rounded-[24px] overflow-hidden flex flex-col border border-neu-border min-h-[440px] transition-colors duration-300" style="background: color-mix(in oklch, oklch(var(--b2)) 55%, oklch(var(--b1))); box-shadow: inset 0 2px 12px oklch(var(--bc) / 0.08);">
 
           <!-- Header (Buttons) -->
           <div class="relative z-10 flex justify-between items-center p-4 border-b border-neu-border backdrop-blur-md rounded-t-[24px]">
@@ -180,8 +177,8 @@ const playlistSongsData = JSON.stringify(playlistSongs);
 
           <div class="relative z-10 flex-1 overflow-hidden min-h-[280px]">
             <!-- Lyrics Container -->
-            <div id="lyrics-container" class="absolute inset-0 overflow-y-auto hide-scrollbar p-6 space-y-6 text-center select-none mask-image-lyrics">
-              <p class="text-neu-text-muted text-sm mt-20">Loading lyrics...</p>
+            <div id="lyrics-container" class="absolute inset-0">
+              <LyricTab client:only="react" />
             </div>
             <!-- Playlist Container -->
             <div id="playlist-container" class="absolute inset-0 flex flex-col hidden">
@@ -194,7 +191,7 @@ const playlistSongsData = JSON.stringify(playlistSongs);
                   </svg>
                   <input
                     id="playlist-search-input"
-                    type="search"
+                    type="text" inputMode="search"
                     placeholder="搜索歌曲、歌手"
                     autocomplete="off"
                     class="w-full bg-transparent text-sm text-neu-text placeholder:text-neu-text-muted outline-none"
@@ -202,16 +199,16 @@ const playlistSongsData = JSON.stringify(playlistSongs);
                 </div>
               </div>
               <!-- Scrollable list -->
-              <div class="flex-1 overflow-y-auto custom-scrollbar px-4 pb-4">
+              <div class="music-playlist-scroll flex-1 overflow-y-auto custom-scrollbar px-4 pb-4">
                 <div id="playlist-empty-state" class="hidden rounded-2xl border border-dashed border-neu-border/70 px-4 py-8 text-center text-sm text-neu-text-muted bg-black/[0.02] dark:bg-white/[0.02]">
                   没有找到匹配的歌曲
                 </div>
-                <ul class="space-y-3" id="playlist-list">
+                <ul class="am-noselect space-y-3" id="playlist-list">
                 {list && list.map((item, index) => (
-                  <li class={`playlist-item group flex items-center gap-3 p-3 rounded-2xl hover:bg-black/5 dark:hover:bg-white/5 border border-transparent transition-all cursor-pointer ${index === 0 ? 'active border-neu-accent bg-black/5 dark:bg-white/5' : ''}`} data-index={index} data-search={`${item.title || ''} ${item.artist || ''} ${item.duration || ''}`}>
+                  <li class={`playlist-item group relative flex items-center gap-3 p-3 rounded-2xl hover:bg-black/5 dark:hover:bg-white/5 border border-transparent cursor-pointer ${index === 0 ? 'active border-neu-accent bg-black/5 dark:bg-white/5' : ''}`} data-index={index} data-drag-row data-search={`${item.title || ''} ${item.artist || ''}`}>
                     <span class="font-mono text-neu-text-muted text-sm font-bold w-6 text-center group-hover:text-neu-accent transition-colors">{(index + 1).toString().padStart(2, '0')}</span>
                     <div class="relative w-12 h-12 rounded-lg overflow-hidden shrink-0 border border-neu-border/50">
-                      <img src={item.cover || "https://music.apple.com/assets/product/1000/images/default-cover-icon-d36802.svg"} class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" alt="cover"/>
+                      <img src={item.cover || "https://music.apple.com/assets/product/1000/images/default-cover-icon-d36802.svg"} width="48" height="48" loading="lazy" decoding="async" draggable="false" class="w-full h-full object-cover" alt="cover"/>
                       <div class="absolute inset-0 bg-black/10 flex items-center justify-center opacity-0 group-[.active]:opacity-100 transition-opacity">
                         <div class="w-1.5 h-4 gap-0.5 flex items-end justify-center">
                           <div class="w-0.5 bg-white h-2 animate-pulse"></div>
@@ -224,7 +221,9 @@ const playlistSongsData = JSON.stringify(playlistSongs);
                       <h3 class="font-bold text-neu-text truncate text-sm leading-none group-[.active]:text-neu-accent transition-colors">{item.title || "Unknown Title"}</h3>
                       <p class="text-[11px] text-neu-text-muted truncate uppercase tracking-wider">{item.artist || "Unknown Artist"}</p>
                     </div>
-                    <div class="text-xs font-mono text-neu-text-muted font-bold playlist-duration">{item.duration || "--:--"}</div>
+                    <button type="button" title="按住拖拽排序" aria-label="拖拽排序" class="playlist-drag-handle am-noselect flex h-11 w-11 shrink-0 cursor-grab touch-none select-none items-center justify-center rounded-xl text-neu-text-muted/50 transition-colors hover:bg-black/5 hover:text-neu-text active:cursor-grabbing dark:hover:bg-white/5">
+                      <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="12" r="1"/><circle cx="9" cy="5" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="19" r="1"/></svg>
+                    </button>
                   </li>
                 ))}
               </ul>
@@ -301,25 +300,6 @@ const playlistSongsData = JSON.stringify(playlistSongs);
     .mask-image-lyrics {
         mask-image: linear-gradient(to bottom, transparent 0%, black 15%, black 85%, transparent 100%);
         -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 15%, black 85%, transparent 100%);
-    }
-    .lyric-line {
-        transform-origin: center center;
-    }
-    .lyric-line-inner {
-      transition: transform 150ms ease, color 150ms ease, text-shadow 150ms ease, opacity 150ms ease;
-      transform-origin: center center;
-      will-change: transform, color, text-shadow, opacity;
-    }
-    .lyric-active .lyric-line-inner {
-      transform: scale(1.12);
-    }
-    .lyric-active {
-        color: oklch(var(--p)) !important;
-        opacity: 1 !important;
-        text-shadow: 0 0 20px oklch(var(--p) / 0.6);
-    }
-    .lyric-word-active {
-      text-shadow: 0 0 12px oklch(var(--p) / 0.45);
     }
   </style>
 </div>

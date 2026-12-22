@@ -218,7 +218,7 @@ src/features/           # editor/ 在线编辑，music/ 音乐播放器
 - 歌单在 `ryuchan.config.yaml` 的 `music.playlists` 配置，支持网易云 / QQ 音乐（Meting API，默认 `https://meting.sdcom.top/api`，可在 `music.api` 改）和自定义歌单。
 - 注意：公共 Meting 实例没有会员 Cookie，VIP 歌曲无法播放；需要的话可自部署 Meting-API 并填自己的 Cookie。
 - 自定义歌单放在 `src/data/music-custom/*.yaml`，格式见目录内示例；在 `/config` 里也能可视化编辑。
-- 构建前会自动抓取歌曲时长并缓存到 `src/data/music.json`（`pnpm prefetch:music` 可手动触发）；缓存按去签名参数的 URL 匹配，命中时约 1 秒。
+- 歌曲数据是静态快照 `src/data/music.json`，构建时不再抓取；歌词走 Meting `type=yrc` 逐字歌词（网易云 YRC / QQ QRC），无逐字时自动回退整行 LRC，译文小字一行显示。
 
 ## 🌤️ 天气组件
 

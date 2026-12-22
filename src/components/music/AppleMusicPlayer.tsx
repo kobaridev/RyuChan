@@ -1,22 +1,27 @@
 'use client'
 
 import {
+  Component,
   useCallback,
   useEffect,
   useRef,
   useState,
 } from "react";
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { LyricPlayer, BackgroundRender, type LyricPlayerRef } from "@applemusic-like-lyrics/react";
-import type { LyricLine, OptimizeLyricOptions } from "@applemusic-like-lyrics/core";
+import type { LyricLine } from "@applemusic-like-lyrics/core";
 import "@applemusic-like-lyrics/core/style.css";
 
 import {
+  LYRIC_OPTIMIZE_OPTIONS,
+  LYRIC_POS_X_SPRING as POS_X_SPRING,
+  LYRIC_POS_Y_SPRING as POS_Y_SPRING,
+  LYRIC_SCALE_SPRING as SCALE_SPRING,
   coverForTexture,
-  durationMsOf,
   fetchLyricLines,
   highResCoverOf,
+  snapLyricToTime,
   type AppleMusicPlaylist,
   type AppleMusicSong,
 } from "./lrc";
@@ -41,6 +46,9 @@ interface MusicEngine {
   isShuffle: boolean;
   repeatMode: "all" | "one" | "off";
   activePlaylistId?: string;
+  browseList?: AppleMusicSong[];
+  browsePlaylistId?: string;
+  playBrowseSong?: (index: number) => void;
   audio: HTMLAudioElement;
   loadSong: (index: number, autoPlay?: boolean) => void;
   togglePlay: () => void;
@@ -61,29 +69,20 @@ interface AppleMusicPlayerProps {
 
 const FALLBACK_COVER = "/favicon.svg";
 
-/* 以下对象必须以「模块级常量」形式定义：
- * amll-react 的 LyricPlayer 内部 effect 依赖这些 props 的引用，
- * 若在组件内每次渲染新建对象字面量，会反复触发 setLyricLines()/重设弹簧，
- * 导致歌词布局被持续重建，产生疯狂抖动。 */
+/* 背景流体画布依赖 WebGL，失败时只丢背景、不能拖垮整个全屏播放器 */
+class BackgroundBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  componentDidCatch() {}
+  render() { return this.state.failed ? null : this.props.children; }
+}
 
-const LYRIC_OPTIMIZE_OPTIONS: OptimizeLyricOptions = {
-  normalizeSpaces: true,
-  resetLineTimestamps: true,
-  cleanUnintentionalOverlaps: true,
-  tryAdvanceStartTime: true,
-};
-
+/* LYRIC_STYLE 必须是模块级常量（原因见 lrc.ts 共享配置注释） */
 const LYRIC_STYLE = {
   "--amll-lp-color": "var(--am-lp-fg)",
   "--amll-lp-font-size": "clamp(28px, min(3.2vw, 5.6vh), 72px)",
+  "--amll-lp-hover-bg-color": "transparent",
 } as CSSProperties;
-
-const POS_X_SPRING = { mass: 1, damping: 20, stiffness: 140, soft: false };
-const POS_Y_SPRING = { mass: 1, damping: 16, stiffness: 120, soft: false };
-const SCALE_SPRING = { mass: 1, damping: 14, stiffness: 110, soft: false };
-
-/* 已唱行两段式：先变暗滑到上方，停顿这么久之后再渐渐淡出 */
-const LYRIC_FADE_HOLD_MS = 600;
 
 /* Apple 歌词按钮的字形（来自 music.apple.com 的 lyrics-button） */
 const LYRIC_GLYPH_PATH =
@@ -107,6 +106,7 @@ function formatTime(sec: number): string {
 export default function AppleMusicPlayer({
   list,
   playlists,
+  playlistSongs,
   onClose,
 }: AppleMusicPlayerProps) {
   const rootRef = useRef<HTMLDivElement>(null);
@@ -132,10 +132,16 @@ export default function AppleMusicPlayer({
   });
   const [songs, setSongs] = useState<AppleMusicSong[]>(list);
   const [playlistId, setPlaylistId] = useState("all");
+  /* 浏览歌单与播放队列分离：点 chips 只浏览，点具体歌曲才成为队列 */
+  const [browseId, setBrowseId] = useState("all");
+  const [browseSongs, setBrowseSongs] = useState<AppleMusicSong[] | null>(null);
   const [playing, setPlaying] = useState(false);
   const [shuffle, setShuffle] = useState(false);
   const [repeat, setRepeat] = useState<"all" | "one" | "off">("all");
   const [volume, setVolume] = useState(1);
+  /* 音量拖拽中的最新值：拖动时只写 audio.volume，松手才 setVolume，
+   * 避免每次 pointermove 重渲染整个播放器（歌词/列表）拖慢滑块 */
+  const volumeDragRef = useRef<number | null>(null);
   const [time, setTime] = useState(0);
   const [duration, setDuration] = useState(0);
 
@@ -199,6 +205,7 @@ export default function AppleMusicPlayer({
     if (eng) {
       setSongs(eng.playlist.length > 0 ? eng.playlist : list);
       setPlaylistId(eng.activePlaylistId ?? "all");
+      setBrowseId(eng.activePlaylistId ?? "all");
       setVolume(eng.audio.volume);
       syncSong(eng);
     }
@@ -226,21 +233,6 @@ export default function AppleMusicPlayer({
           amll.setCurrentTime(ms);
         }
 
-        // 已唱行两段式淡出：core 会自动把已唱行先变暗(.2)滑到上方并保持可见；
-        // 这里在行唱完停顿 LYRIC_FADE_HOLD_MS 之后给该行加类，让 CSS 强制淡出（!important 压过行内 opacity）
-        const groups = (amll as unknown as {
-          currentLyricGroups?: { element: HTMLElement; endTime: number }[];
-        }).currentLyricGroups;
-        if (Array.isArray(groups)) {
-          for (const g of groups) {
-            if (g && g.element && Number.isFinite(g.endTime)) {
-              g.element.classList.toggle(
-                "am-lyric-fade-out",
-                ms >= g.endTime + LYRIC_FADE_HOLD_MS,
-              );
-            }
-          }
-        }
       }
 
       // 节流更新播放时间显示
@@ -362,21 +354,55 @@ export default function AppleMusicPlayer({
     const eng = getEngine();
     if (!eng?.audio || !Number.isFinite(sec)) return;
     eng.audio.currentTime = Math.max(0, sec);
-    lyricPlayerRef.current?.lyricPlayer?.setCurrentTime(Math.max(0, Math.round(sec * 1000)), true);
+    snapLyricToTime(lyricPlayerRef.current?.lyricPlayer, sec * 1000);
+    lastSentTimeRef.current = Math.max(0, Math.round(sec * 1000));
     setTime(sec);
   }, []);
 
+  const browsingQueue = browseSongs === null || browseId === playlistId;
+  const displaySongs = browsingQueue ? songs : browseSongs;
+
+  const browsePlaylist = useCallback((id: string) => {
+    setBrowseId(id);
+    setSearch("");
+    const eng = getEngine();
+    if (id === (eng?.activePlaylistId ?? "all")) {
+      setBrowseSongs(null);
+    } else {
+      setBrowseSongs(playlistSongs[id]?.length ? [...playlistSongs[id]] : []);
+    }
+  }, [playlistSongs]);
+
   const selectSong = useCallback((idx: number) => {
-    getEngine()?.loadSong(idx, true);
-  }, []);
+    const eng = getEngine();
+    if (!eng) return;
+    if (browseSongs !== null && browseId !== (eng.activePlaylistId ?? "all")) {
+      eng.browseList = browseSongs;
+      eng.browsePlaylistId = browseId;
+      eng.playBrowseSong?.(idx);
+      setSongs([...eng.playlist]);
+      setPlaylistId(browseId);
+      setBrowseSongs(null);
+      setIndex(eng.currentIndex);
+    } else {
+      eng.loadSong(idx, true);
+    }
+  }, [browseSongs, browseId]);
 
   const reorderPlaylist = useCallback((fromIndex: number, toIndex: number) => {
     const eng = getEngine();
     if (!eng || fromIndex === toIndex) return;
+    if (browseSongs !== null && browseId !== (eng.activePlaylistId ?? "all")) {
+      const next = [...browseSongs];
+      const [moved] = next.splice(fromIndex, 1);
+      next.splice(toIndex, 0, moved);
+      setBrowseSongs(next);
+      return;
+    }
     eng.reorderPlaylist(fromIndex, toIndex);
     setSongs([...eng.playlist]);
     setIndex(eng.currentIndex);
-  }, []);
+  }, [browseSongs, browseId]);
 
   const toggleShuffle = useCallback(() => {
     const eng = getEngine();
@@ -409,9 +435,9 @@ export default function AppleMusicPlayer({
   );
 
   const progress = duration > 0 ? time / duration : 0;
-  const fallbackDuration = duration > 0 ? duration : (durationMsOf(song) / 1000);
-  const displayDuration = fallbackDuration > 0 ? fallbackDuration : 0;
-  const playlistName = playlists.find((playlist) => playlist.id === playlistId)?.name
+  const displayDuration = duration > 0 ? duration : 0;
+  const playlistName = playlists.find((playlist) => playlist.id === browseId)?.name
+    ?? playlists.find((playlist) => playlist.id === playlistId)?.name
     ?? playlists.find((playlist) => playlist.id === "all")?.name
     ?? "全部音乐";
 
@@ -430,6 +456,7 @@ export default function AppleMusicPlayer({
     >
       {/* ====== 背景层：Apple「转盘」流体画布 ====== */}
       <div className="dt-platter pointer-events-none absolute inset-0">
+        <BackgroundBoundary>
         <BackgroundRender
           album={coverForTexture(coverHi)}
           playing={playing}
@@ -438,6 +465,7 @@ export default function AppleMusicPlayer({
           renderScale={0.35}
           hasLyric={lyricsState === "ready"}
         />
+        </BackgroundBoundary>
       </div>
       {/* 前景可读性渐变 */}
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/35 via-transparent to-black/50" />
@@ -602,10 +630,16 @@ export default function AppleMusicPlayer({
                   eng.audio.currentTime = t;
                   setTime(t);
                   lyricPlayerRef.current?.lyricPlayer?.setCurrentTime(Math.max(0, Math.round(t * 1000)), true);
+                  lastSentTimeRef.current = Math.max(0, Math.round(t * 1000));
                 }
               }}
               onSeekEnd={() => {
                 draggingRef.current = false;
+                const eng = getEngine();
+                if (eng?.audio) {
+                  snapLyricToTime(lyricPlayerRef.current?.lyricPlayer, eng.audio.currentTime * 1000);
+                  lastSentTimeRef.current = Math.round(eng.audio.currentTime * 1000);
+                }
               }}
             />
             <div className="mt-1.5 flex items-center justify-between text-[11px] font-bold text-[var(--am-fg)]/80 tabular-nums">
@@ -613,7 +647,7 @@ export default function AppleMusicPlayer({
               <span>
                 {displayDuration > 0 && time <= displayDuration
                   ? `-${formatTime(displayDuration - time)}`
-                  : (displayDuration > 0 ? formatTime(displayDuration) : song.duration || "--:--")}
+                  : formatTime(displayDuration)}
               </span>
             </div>
           </div>
@@ -697,7 +731,13 @@ export default function AppleMusicPlayer({
                 const eng = getEngine();
                 if (eng?.audio) {
                   eng.audio.volume = r;
-                  setVolume(r);
+                  volumeDragRef.current = r;
+                }
+              }}
+              onSeekEnd={() => {
+                if (volumeDragRef.current !== null) {
+                  setVolume(volumeDragRef.current);
+                  volumeDragRef.current = null;
                 }
               }}
             />
@@ -708,8 +748,11 @@ export default function AppleMusicPlayer({
         {queueOpen ? (
           <section className="am-queue-col">
             <UpNextPanel
-              songs={songs}
-              currentIndex={index}
+              songs={displaySongs}
+              currentIndex={browsingQueue ? index : -1}
+              playlists={playlists.filter((pl) => pl.id === "all" || (playlistSongs[pl.id]?.length ?? 0) > 0)}
+              browsePlaylistId={browseId}
+              onBrowsePlaylist={browsePlaylist}
               search={search}
               onSearchChange={setSearch}
               onSelectSong={selectSong}

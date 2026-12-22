@@ -1,5 +1,58 @@
 // 全局音乐播放器（迷你播放器 + 音乐页全屏播放器共用单例）
 // 由 GlobalAudio.astro 以初始歌单 JSON 调用 initGlobalAudio
+
+// QQ 音乐 type=url 返回的不是重定向，而是 Meting 占位文本：
+// @qq_get_url_from_json@callback@callback@https://u.y.qq.com/cgi-bin/musicu.fcg?...
+// 直接赋给 audio.src 播不了。播放前先 fetch 该地址拿到占位文本，再走 JSONP
+// （u.y.qq.com 无 CORS 头，只能 script 标签）取 req_0.data.sip[0] + midurlinfo[0].purl
+// 拼真实音频地址。网易云 type=url 是 302 重定向，原样返回。
+const resolvedUrlCache = new Map();
+async function resolveSongUrl(song) {
+    let rawUrl = song.url || '';
+    if (!rawUrl && song.songmid) {
+        const api = (song.lrc || '').split('?')[0] || 'https://music.kobari.de5.net/api';
+        const res = await fetch(`${api}?server=tencent&type=url&id=${encodeURIComponent(song.songmid)}`);
+        if (!res.ok) throw new Error(String(res.status));
+        rawUrl = (await res.text()).trim();
+    }
+    // 快照里 QQ 存的是 type=url 现取地址：先 fetch 拿到占位文本再解析
+    if (/[?&]server=tencent&/.test(rawUrl) && /[?&]type=url(&|$)/.test(rawUrl)) {
+        const res = await fetch(rawUrl);
+        if (!res.ok) throw new Error(String(res.status));
+        rawUrl = (await res.text()).trim();
+    }
+    if (!rawUrl) throw new Error('无可用播放地址');
+    if (!rawUrl.startsWith('@')) return rawUrl;
+    const cached = resolvedUrlCache.get(rawUrl);
+    if (cached) return cached;
+    const match = rawUrl.match(/^@([^@]+)@([^@]+)@([^@]+)@([\s\S]+)$/);
+    if (!match) throw new Error('无法识别的歌曲地址');
+    const [, , callbackParam, , jsonpUrl] = match;
+    return new Promise((resolve, reject) => {
+        const cbName = `__qqMusicCb${Date.now()}_${Math.floor(Math.random() * 1e6)}`;
+        const script = document.createElement('script');
+        const timer = setTimeout(() => cleanup(new Error('QQ 音乐地址解析超时')), 10000);
+        const cleanup = (err, url) => {
+            clearTimeout(timer);
+            script.remove();
+            delete window[cbName];
+            if (err) reject(err); else resolve(url);
+        };
+        window[cbName] = (data) => {
+            const req = data?.req_0?.data;
+            const sip = req?.sip?.find(Boolean);
+            const purl = req?.midurlinfo?.[0]?.purl;
+            if (!sip || !purl) return cleanup(new Error('QQ 音乐无可用播放地址（可能无版权）'));
+            const url = sip.replace(/^http:\/\//, 'https://') + purl;
+            resolvedUrlCache.set(rawUrl, url);
+            cleanup(undefined, url);
+        };
+        script.onerror = () => cleanup(new Error('QQ 音乐地址解析失败'));
+        script.src = `${jsonpUrl}${jsonpUrl.includes('?') ? '&' : '?'}${callbackParam}=${cbName}`;
+        document.head.appendChild(script);
+    });
+}
+
 export function initGlobalAudio(initialPlaylist) {
     class GlobalMusicPlayer {
         constructor() {
@@ -10,9 +63,10 @@ export function initGlobalAudio(initialPlaylist) {
             this.isShuffle = false;
             // 'all' = Loop All (Sequential), 'one' = Loop One, 'off' = No Loop (Stop at end)
             this.repeatMode = 'all'; 
-            this.lyrics = [];
-            this.lrcUrl = "";
-            this.lastActiveIndex = -1;
+            // 浏览列表与播放队列分离：点歌单只换 browseList 展示，不打断播放；
+            // 点具体歌曲才让该歌单成为播放队列（this.playlist）
+            this.browseList = this.playlist;
+            this.browsePlaylistId = 'all';
             this.isMiniOpen = false;
             this.hasBoundDocumentClick = false;
             this.closeTimer = null;
@@ -20,7 +74,7 @@ export function initGlobalAudio(initialPlaylist) {
             this.isDraggingVolume = false;
             this.playlistCounts = {};
             this.playlistSongs = {};
-            this.activePlaylistId = 'all';
+            this.activePlaylistId = 'all'; // 播放队列所属歌单
             this.playlistSearchQuery = '';
 
             // Initial binding
@@ -70,33 +124,25 @@ export function initGlobalAudio(initialPlaylist) {
                 this.playlistEmptyState = document.getElementById('playlist-empty-state');
                 this.playerTitle = document.getElementById('player-title');
                 this.playerArtist = document.getElementById('player-artist');
-                this.bgCover = document.getElementById('player-bg-cover');
                 this.playerCover = document.getElementById('player-cover');
                 
                 this.bindUIEvents();
-                // If we have lyrics loaded in memory, render them
-                if (this.lyrics.length > 0 && this.lyricsContainer) {
-                     this.renderLyrics();
-                     this.syncLyrics(this.audio ? this.audio.currentTime : 0);
-                } else if(this.lrcUrl) {
-                    this.loadLyrics();
-                }
-                
+
                 // Load static per-playlist songs from build-time data
                 const playlistSongsAttr = this.container?.dataset?.playlistSongs;
                 if (playlistSongsAttr) {
                     try { this.playlistSongs = JSON.parse(playlistSongsAttr); } catch(e) {}
                 }
 
-                this.updatePlaylistDurations();
                 this.bindPlaylistEvents();
                 this.bindPlaylistSearchEvents();
                 this.applyPlaylistSearch();
 
-                // Restore previously selected playlist highlight
-                if (this.activePlaylistId) {
-                    this.highlightPlaylistEntry(this.activePlaylistId);
+                // 恢复浏览中的歌单：列表按 browseList 渲染，高亮浏览的歌单
+                if (this.browseList && this.browseList !== this.playlist) {
+                    this.renderPlaylistList();
                 }
+                this.highlightPlaylistEntry(this.browsePlaylistId || this.activePlaylistId);
             }
 
             // Sync playback status with audio element
@@ -315,13 +361,15 @@ export function initGlobalAudio(initialPlaylist) {
         bindPlaylistEvents() {
             const playlistItems = document.querySelectorAll('.playlist-item');
             playlistItems.forEach(item => {
-                item.addEventListener('click', () => {
+                item.addEventListener('click', (e) => {
+                   if (e.target.closest('.playlist-drag-handle')) return;
                    const index = parseInt(item.dataset.index);
                    if(!isNaN(index)) {
-                       this.loadSong(index, true);
+                       this.playBrowseSong(index);
                    }
                 });
             });
+            this.bindPlaylistDrag();
 
             // 歌单列表条目点击 - switch playlist
             const playlistEntries = document.querySelectorAll('.playlist-entry-item');
@@ -331,17 +379,16 @@ export function initGlobalAudio(initialPlaylist) {
                         const playlistId = entry.dataset.playlistId;
                         if (!playlistId) return;
 
-                        this.highlightPlaylistEntry(playlistId);
-
-                        // Use build-time static playlist data (with durations)
                         const songs = this.playlistSongs[playlistId];
                         if (songs && songs.length > 0) {
-                            this.playlist = songs;
+                            // 只浏览：换展示列表并打开播放列表，当前歌曲继续播、不切歌
+                            this.browseList = songs;
+                            this.browsePlaylistId = playlistId;
                             this.playlistCounts[playlistId] = songs.length;
-                            this.currentIndex = 0;
+                            this.highlightPlaylistEntry(playlistId);
                             this.renderPlaylistList();
                             this.switchView('playlist');
-                            this.loadSong(0, true);
+                            this.applyPlaylistSearch();
                         } else {
                             console.warn(`No static data for playlist ${playlistId}`);
                         }
@@ -385,7 +432,7 @@ export function initGlobalAudio(initialPlaylist) {
         matchesPlaylistQuery(item, query) {
             if (!query) return true;
             const keywords = this.normalizeSearchText(query).split(' ').filter(Boolean);
-            const target = [item.dataset.search || '', item.querySelector('h3')?.textContent || '', item.querySelector('p')?.textContent || '', item.querySelector('.playlist-duration')?.textContent || ''].join(' ');
+            const target = [item.dataset.search || '', item.querySelector('h3')?.textContent || '', item.querySelector('p')?.textContent || '', ''].join(' ');
 
             return keywords.every(keyword => this.fuzzyMatchText(target, keyword));
         }
@@ -407,12 +454,16 @@ export function initGlobalAudio(initialPlaylist) {
                 this.playlistEmptyState.classList.toggle('hidden', visibleCount > 0);
             }
 
+            // 搜索过滤时禁用拖拽排序
+            document.getElementById('playlist-list')?.classList.toggle(
+                'music-playlist-searching', !!this.normalizeSearchText(query));
             if (!this.normalizeSearchText(query)) {
                 this.scrollActivePlaylistItemIntoView('auto');
             }
         }
 
         scrollActivePlaylistItemIntoView(behavior = 'smooth') {
+            if (this.browseList !== this.playlist) return;
             const activeItem = this.playlistContainer?.querySelector('.playlist-item.active:not(.hidden)');
             if (!activeItem) return;
 
@@ -422,7 +473,6 @@ export function initGlobalAudio(initialPlaylist) {
         }
 
         highlightPlaylistEntry(playlistId) {
-            this.activePlaylistId = playlistId;
             const entries = document.querySelectorAll('.playlist-entry-item');
             if (!entries.length) return;
 
@@ -470,11 +520,12 @@ export function initGlobalAudio(initialPlaylist) {
         renderPlaylistList() {
             const playlistListEl = document.getElementById('playlist-list');
             if (!playlistListEl) return;
-            playlistListEl.innerHTML = this.playlist.map((song, index) => `
-                <li class="playlist-item group flex items-center gap-3 p-3 rounded-2xl hover:bg-black/5 dark:hover:bg-white/5 border border-transparent transition-all cursor-pointer ${index === this.currentIndex ? 'active border-neu-accent bg-black/5 dark:bg-white/5' : ''}" data-index="${index}" data-search="${(song.title || '').replace(/"/g, '&quot;')} ${(song.artist || '').replace(/"/g, '&quot;')} ${(song.duration || '').replace(/"/g, '&quot;')}">
-                    <span class="font-mono text-neu-text-muted text-sm font-bold w-6 text-center group-hover:text-neu-accent transition-colors">${String(index + 1).padStart(2, '0')}</span>
+            const browsingQueue = this.browseList === this.playlist;
+            playlistListEl.innerHTML = this.browseList.map((song, index) => `
+                <li class="playlist-item group relative flex items-center gap-3 p-3 rounded-2xl hover:bg-black/5 dark:hover:bg-white/5 border border-transparent cursor-pointer ${browsingQueue && index === this.currentIndex ? 'active border-neu-accent bg-black/5 dark:bg-white/5' : ''}" data-index="${index}" data-drag-row data-search="${(song.title || '').replace(/"/g, '&quot;')} ${(song.artist || '').replace(/"/g, '&quot;')}">
+                    <span class="font-mono text-neu-text-muted text-sm font-bold w-6 text-center group-hover:text-neu-accent">${String(index + 1).padStart(2, '0')}</span>
                     <div class="relative w-12 h-12 rounded-lg overflow-hidden shrink-0 border border-neu-border/50">
-                        <img src="${song.cover || ''}" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" alt="cover" loading="lazy"/>
+                        <img src="${song.cover || ''}" width="48" height="48" class="w-full h-full object-cover" alt="cover" loading="lazy" decoding="async" draggable="false"/>
                         <div class="absolute inset-0 bg-black/10 flex items-center justify-center opacity-0 group-[.active]:opacity-100 transition-opacity">
                             <div class="w-1.5 h-4 gap-0.5 flex items-end justify-center">
                                 <div class="w-0.5 bg-white h-2 animate-pulse"></div>
@@ -487,42 +538,156 @@ export function initGlobalAudio(initialPlaylist) {
                         <h3 class="font-bold text-neu-text truncate text-sm leading-none">${song.title || 'Unknown'}</h3>
                         <p class="text-[11px] text-neu-text-muted truncate uppercase tracking-wider">${song.artist || ''}</p>
                     </div>
-                    <div class="text-xs font-mono text-neu-text-muted font-bold playlist-duration" data-song-index="${index}">${song.duration || '--:--'}</div>
+                    <button type="button" title="按住拖拽排序" aria-label="拖拽排序" class="playlist-drag-handle am-noselect flex h-11 w-11 shrink-0 cursor-grab touch-none select-none items-center justify-center rounded-xl text-neu-text-muted/50 transition-colors hover:bg-black/5 hover:text-neu-text active:cursor-grabbing dark:hover:bg-white/5">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="12" r="1"/><circle cx="9" cy="5" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="19" r="1"/></svg>
+                    </button>
                 </li>
             `).join('');
             this.bindPlaylistEvents();
+            this.applyPlaylistSearch();
         }
 
-        async updatePlaylistDurations() {
-             const items = document.querySelectorAll('.playlist-item .playlist-duration');
-             this.playlist.forEach((song, index) => {
-                if (items[index] && song.duration) {
-                    items[index].textContent = song.duration;
-                }
-             });
+        /** 点浏览列表里的具体歌曲：该歌单成为播放队列并播放这首 */
+        playBrowseSong(index) {
+            if (this.browseList !== this.playlist) {
+                this.playlist = this.browseList;
+                this.activePlaylistId = this.browsePlaylistId;
+            }
+            this.loadSong(index, true);
+        }
+
+        /**
+         * 播放列表拖拽排序：右侧手柄 pointer 驱动，拖动中只用 transform
+         * 移动被拖行与让位行（零重渲染），松手才提交顺序。长列表也跟手。
+         * 搜索过滤时手柄隐藏，不会触发。
+         */
+        bindPlaylistDrag() {
+            const listEl = document.getElementById('playlist-list');
+            if (!listEl || listEl.dataset.dragBound) return;
+            listEl.dataset.dragBound = 'true';
+            const scrollEl = listEl.closest('.music-playlist-scroll') || listEl.parentElement;
+
+            listEl.addEventListener('pointerdown', (e) => {
+                const handle = e.target.closest('.playlist-drag-handle');
+                if (!handle) return;
+                if (e.pointerType === 'mouse' && e.button !== 0) return;
+                const row = handle.closest('[data-drag-row]');
+                const rows = Array.from(listEl.querySelectorAll('[data-drag-row]'));
+                const from = rows.indexOf(row);
+                if (from < 0) return;
+                e.preventDefault();
+
+                const pitch = rows.length > 1 ? rows[1].offsetTop - rows[0].offsetTop : row.offsetHeight;
+                const drag = {
+                    from, to: from, startY: e.clientY, lastY: e.clientY,
+                    scrollStart: scrollEl.scrollTop, pitch: pitch > 0 ? pitch : row.offsetHeight,
+                    rows, raf: 0,
+                };
+                row.style.transition = 'none';
+                row.style.zIndex = '20';
+                row.style.boxShadow = '0 10px 28px rgba(0, 0, 0, 0.35)';
+                row.style.willChange = 'transform';
+
+                const applyDrag = (clientY) => {
+                    const dy = clientY - drag.startY + (scrollEl.scrollTop - drag.scrollStart);
+                    rows[drag.from].style.transform = `translate3d(0, ${dy}px, 0) scale(1.01)`;
+                    const to = Math.max(0, Math.min(rows.length - 1, drag.from + Math.round(dy / drag.pitch)));
+                    if (to === drag.to) return;
+                    const prev = drag.to;
+                    drag.to = to;
+                    const lo = Math.min(drag.from, prev, to);
+                    const hi = Math.max(drag.from, prev, to);
+                    for (let i = lo; i <= hi; i++) {
+                        if (i === drag.from) continue;
+                        const shift = drag.from < i && i <= to ? -drag.pitch : to <= i && i < drag.from ? drag.pitch : 0;
+                        rows[i].style.transition = 'transform 180ms ease';
+                        rows[i].style.transform = shift ? `translate3d(0, ${shift}px, 0)` : '';
+                    }
+                };
+                const onMove = (ev) => { drag.lastY = ev.clientY; applyDrag(ev.clientY); };
+                const endDrag = (commit) => {
+                    cancelAnimationFrame(drag.raf);
+                    window.removeEventListener('pointermove', onMove);
+                    window.removeEventListener('pointerup', onUp);
+                    window.removeEventListener('pointercancel', onCancel);
+                    const lo = Math.min(drag.from, drag.to);
+                    const hi = Math.max(drag.from, drag.to);
+                    for (let i = lo; i <= hi; i++) {
+                        rows[i].style.transform = '';
+                        rows[i].style.transition = '';
+                        rows[i].style.zIndex = '';
+                        rows[i].style.boxShadow = '';
+                        rows[i].style.willChange = '';
+                    }
+                    if (commit && drag.to !== drag.from) this.reorderBrowseList(drag.from, drag.to);
+                };
+                const onUp = () => endDrag(true);
+                const onCancel = () => endDrag(false);
+                window.addEventListener('pointermove', onMove, { passive: true });
+                window.addEventListener('pointerup', onUp);
+                window.addEventListener('pointercancel', onCancel);
+                // 拖到列表边缘自动滚动，方便跨长距离
+                const tick = () => {
+                    const rect = scrollEl.getBoundingClientRect();
+                    const edge = 56;
+                    let delta = 0;
+                    if (drag.lastY < rect.top + edge) delta = -Math.ceil((rect.top + edge - drag.lastY) / 4);
+                    else if (drag.lastY > rect.bottom - edge) delta = Math.ceil((drag.lastY - (rect.bottom - edge)) / 4);
+                    if (delta !== 0) {
+                        scrollEl.scrollTop += delta;
+                        applyDrag(drag.lastY);
+                    }
+                    drag.raf = requestAnimationFrame(tick);
+                };
+                drag.raf = requestAnimationFrame(tick);
+            });
+            listEl.addEventListener('dragstart', (e) => e.preventDefault());
+        }
+
+        /** 拖拽提交：浏览的正是播放队列时同步队列（当前歌曲索引随之调整），
+         *  浏览其他歌单时只调整该歌单顺序，点歌后按新顺序成为队列 */
+        reorderBrowseList(fromIndex, toIndex) {
+            if (this.browseList === this.playlist) {
+                this.reorderPlaylist(fromIndex, toIndex);
+                return;
+            }
+            const [song] = this.browseList.splice(fromIndex, 1);
+            this.browseList.splice(toIndex, 0, song);
+            this.renderPlaylistList();
         }
 
         loadSong(index, autoPlay = true) {
             if(index < 0 || index >= this.playlist.length) return;
-            
+
             this.currentIndex = index;
             const song = this.playlist[index];
-            
-            if (this.audio.src !== song.url && this.audio.src !== new URL(song.url, document.baseURI).href) {
-                this.audio.src = song.url;
-                this.lrcUrl = song.lrc || (song.url ? song.url.replace(/\.[^/.]+$/, ".lrc") : "");
-                this.lyrics = []; // Clear lyrics
-                this.hasLyrics = !!song.lrc; // 标记是否有歌词
-            }
+            const token = (this.loadToken = (this.loadToken || 0) + 1);
+            const shouldPlay = autoPlay || this.isPlaying;
 
-            if(autoPlay) {
-                this.audio.play().catch(e => console.error(e));
+            // 同一首已加载（QQ 解析后 audio.src 是真实地址，与 song.url 不同，
+            // 用原始 url 记录比对）：不重置进度
+            if (this.loadedSongUrl === song.url && this.audio.src) {
+                if (shouldPlay) this.audio.play().catch(e => console.error(e));
             } else {
-                 if (this.isPlaying) this.audio.play(); 
+                this.loadedSongUrl = song.url;
+                resolveSongUrl(song).then((url) => {
+                    if (token !== this.loadToken) return; // 已切歌，丢弃过期结果
+                    this.consecutiveFailures = 0;
+                    if (this.audio.src !== url) this.audio.src = url;
+                    if (shouldPlay) this.audio.play().catch(e => console.error(e));
+                }).catch((e) => {
+                    if (token !== this.loadToken) return;
+                    console.error('歌曲地址解析失败', song.title, e);
+                    this.loadedSongUrl = null;
+                    // 解析失败跳下一首，连续失败达列表长度则停，避免死循环
+                    this.consecutiveFailures = (this.consecutiveFailures || 0) + 1;
+                    if (shouldPlay && this.consecutiveFailures < this.playlist.length) {
+                        this.nextSong();
+                    }
+                });
             }
             
             this.updateUI();
-            this.loadLyrics();
             this.scrollActivePlaylistItemIntoView();
             window.dispatchEvent(new CustomEvent('ryuchan:music:songchange'));
             
@@ -743,7 +908,6 @@ export function initGlobalAudio(initialPlaylist) {
 
                 // Covers
                 if(this.playerCover) this.playerCover.src = coverSrc;
-                if(this.bgCover) this.bgCover.src = coverSrc;
                 
                 // Shuffle/Repeat State
                 this.updateShuffleBtn();
@@ -774,9 +938,10 @@ export function initGlobalAudio(initialPlaylist) {
                     if (this.statusText) this.statusText.textContent = '暂停';
                 }
                 
-                // Update Active Playlist Item
+                // Update Active Playlist Item（浏览其他歌单时不高亮）
                 const items = document.querySelectorAll('.playlist-item');
                 items.forEach((item, idx) => {
+                    if (this.browseList !== this.playlist) idx = -1;
                     const iconDiv = item.querySelector('.absolute.inset-0.bg-black\\/10'); 
                     const title = item.querySelector('h3');
                     
@@ -838,7 +1003,6 @@ export function initGlobalAudio(initialPlaylist) {
                 this.progressBar.style.width = `${percent}%`;
             }
 
-            this.syncLyrics(currentTime);
             
              // Visualizer animation
              if(this.isPlaying && this.visualizerBars) {
@@ -855,224 +1019,6 @@ export function initGlobalAudio(initialPlaylist) {
             return `${min}:${sec.toString().padStart(2, '0')}`;
         }
         
-        async loadLyrics() {
-             try {
-                const currentSong = this.playlist[this.currentIndex];
-                
-                if(!this.lrcUrl) {
-                    // 如果没有生成lrcUrl，则认为是纯音乐
-                    if(this.lyricsContainer) {
-                        this.lyricsContainer.innerHTML = '<p class="text-neu-text-muted text-sm mt-20">纯音乐，请您欣赏</p>';
-                    }
-                    return;
-                }
-                
-                // 尝试加载歌词（yrc 逐字格式统一换 lrc；签名过期时换免签接口）
-                let lrcUrl = this.lrcUrl.replace("type=yrc", "type=lrc");
-                let response = await fetch(lrcUrl).catch(() => null);
-                if (!response || !response.ok) {
-                    const m = lrcUrl.match(/server=(\w+).*?[?&]id=(\w+)/);
-                    if (m) {
-                        response = await fetch(`https://api.injahow.cn/meting/?server=${m[1]}&type=lrc&id=${m[2]}`).catch(() => null);
-                    }
-                }
-                if (response && response.ok) {
-                    const text = await response.text();
-                    this.lyrics = this.parseLyrics(text);
-                    // 如果解析后歌词为空，且没有显式设置lrc属性，则认为是纯音乐
-                    if (this.lyrics.length === 0 && !currentSong.lrc) {
-                        if(this.lyricsContainer) {
-                            this.lyricsContainer.innerHTML = '<p class="text-neu-text-muted text-sm mt-20">纯音乐，请您欣赏</p>';
-                        }
-                        return;
-                    }
-                    this.renderLyrics();
-                } else {
-                    // 如果加载失败，且没有显式设置lrc属性，则认为是纯音乐
-                    if (!currentSong.lrc) {
-                        if(this.lyricsContainer) {
-                            this.lyricsContainer.innerHTML = '<p class="text-neu-text-muted text-sm mt-20">纯音乐，请您欣赏</p>';
-                        }
-                    } else {
-                        // 如果有显式设置lrc属性但加载失败，显示加载失败提示
-                        if(this.lyricsContainer) this.lyricsContainer.innerHTML = '<p class="text-neu-text-muted text-sm mt-20">Lyrics fetch failed</p>';
-                    }
-                }
-            } catch (e) {
-                // console.error("Lyrics load failed", e);
-                const currentSong = this.playlist[this.currentIndex];
-                // 如果加载出错，且没有显式设置lrc属性，则认为是纯音乐
-                if (!currentSong.lrc) {
-                    if(this.lyricsContainer) {
-                        this.lyricsContainer.innerHTML = '<p class="text-neu-text-muted text-sm mt-20">纯音乐，请您欣赏</p>';
-                    }
-                } else {
-                    // 如果有显式设置lrc属性但加载出错，显示没有歌词提示
-                    if(this.lyricsContainer) this.lyricsContainer.innerHTML = '<p class="text-neu-text-muted text-sm mt-20">No lyrics available</p>';
-                }
-            }
-        }
-        
-        parseLyrics(lrcText) {
-            const lines = lrcText.split('\n');
-            const result = [];
-            const timeReg = /\[(\d{2}):(\d{2})\.(\d{2,3})\]/;
-
-            const tempLines = [];
-
-            for (const line of lines) {
-                const cleanLine = line.trim();
-                if (!cleanLine) continue;
-
-                const match = timeReg.exec(cleanLine);
-                if (match) {
-                    const min = parseInt(match[1]);
-                    const sec = parseInt(match[2]);
-                    const ms = parseInt(match[3].padEnd(3, '0')); 
-                    const time = min * 60 + sec + ms / 1000;
-                    
-                    let textInfo = cleanLine.replace(timeReg, '').trim();
-
-                    // Attempt to parse word-level sync if present <mm:ss.xx>
-                    // Ex: <00:01.00>word
-                    const wordLevelReg = /<(\d{2}):(\d{2})\.(\d{2,3})>([^<]*)/g;
-                    const words = [];
-                    let wordMatch;
-                    let hasWordLevel = false;
-
-                    while ((wordMatch = wordLevelReg.exec(textInfo)) !== null) {
-                        hasWordLevel = true;
-                        const wMin = parseInt(wordMatch[1]);
-                        const wSec = parseInt(wordMatch[2]);
-                        const wMs = parseInt(wordMatch[3].padEnd(3, '0'));
-                        const wTime = wMin * 60 + wSec + wMs / 1000;
-                        const wText = wordMatch[4];
-                        if (wText) { // Ignore empty words
-                            words.push({ time: wTime, text: wText });
-                        }
-                    }
-
-                    // Remove all <...> tags to get the pure text for standard rendering
-                    let cleanText = textInfo.replace(/<\d{2}:\d{2}\.\d{2,3}>/g, '');
-
-                    tempLines.push({
-                        time,
-                        text: cleanText,
-                        words: hasWordLevel ? words : null,
-                        original: cleanLine
-                    });
-                }
-            }
-
-            for (let i = 0; i < tempLines.length; i++) {
-                const current = tempLines[i];
-                result.push({
-                    time: current.time,
-                    text: current.text,
-                    words: current.words
-                });
-            }
-
-            return result;
-        }
-
-        renderLyrics() {
-            if (!this.lyricsContainer) return;
-            
-            const html = this.lyrics.map((line, index) => {
-                let lineHTML = '';
-                
-                if (line.words && line.words.length > 0) {
-                     // Support word-by-word
-                     let wordHtml = line.words.map((w) => {
-                          return `<span class="lyric-word transition-colors duration-150 inline-block" data-time="${w.time}">${w.text}</span>`;
-                     }).join('');
-                     lineHTML += `<div>${wordHtml}</div>`;
-                } else {
-                     lineHTML += `<div>${line.text}</div>`;
-                }
-
-                return `<div class="lyric-line transition-all duration-300 py-2 leading-6 text-neu-text-muted hover:text-neu-text cursor-pointer text-sm font-medium tracking-wide text-center" data-time="${line.time}" data-index="${index}"><div class="lyric-line-inner">${lineHTML}</div></div>`;
-            }).join('');
-            
-            this.lyricsContainer.innerHTML = `<div class="py-[50%] flex flex-col items-center w-full space-y-2">${html}</div>`; 
-            
-            const lines = this.lyricsContainer.querySelectorAll('.lyric-line');
-            lines.forEach((lineElement) => {
-                lineElement.addEventListener('click', () => {
-                   const time = parseFloat(lineElement.getAttribute('data-time'));
-                   if(this.audio) {
-                       this.audio.currentTime = time;
-                       if (this.audio.paused) this.togglePlay();
-                   }
-                });
-            });
-        }
-        
-        syncLyrics(currentTime) {
-             if (!this.lyrics.length || !this.lyricsContainer) return;
-            
-            // Find current active line
-            let activeIndex = -1;
-            for (let i = 0; i < this.lyrics.length; i++) {
-                if (currentTime >= this.lyrics[i].time) {
-                    activeIndex = i;
-                } else {
-                    break;
-                }
-            }
-            
-            const lines = this.lyricsContainer.querySelectorAll('.lyric-line');
-
-            if (activeIndex !== -1 && activeIndex !== this.lastActiveIndex) {
-                 this.lastActiveIndex = activeIndex;
-
-                lines.forEach((line, idx) => {
-                    if (idx !== activeIndex) {
-                         // Reset classes
-                        line.className = 'lyric-line transition-all duration-150 py-2 leading-6 text-neu-text-muted hover:text-neu-text cursor-pointer text-sm font-medium tracking-wide text-center';
-                         // Reset words in inactive lines
-                         const words = line.querySelectorAll('.lyric-word');
-                        words.forEach(w => w.classList.remove('text-neu-accent', 'lyric-word-active'));
-                    }
-                });
-                
-                const activeLine = lines[activeIndex];
-                if (activeLine) {
-                    activeLine.className = 'lyric-line transition-all duration-150 py-2 leading-6 cursor-pointer text-sm font-medium tracking-wide text-neu-text lyric-active text-center';
-                    
-                    // Manual scroll calculation
-                    const containerHeight = this.lyricsContainer.clientHeight;
-                    const lineTop = activeLine.offsetTop;
-                    const lineHeight = activeLine.clientHeight;
-                    
-                    const scrollTarget = lineTop - (containerHeight / 2) + (lineHeight / 2);
-
-                    this.lyricsContainer.scrollTo({
-                        top: scrollTarget,
-                        behavior: 'smooth'
-                    });
-                }
-            }
-
-            // Sync words within the active line
-            if (activeIndex !== -1) {
-                const activeLine = lines[activeIndex];
-                if (activeLine) {
-                    const words = activeLine.querySelectorAll('.lyric-word');
-                    words.forEach(word => {
-                        const wordTime = parseFloat(word.getAttribute('data-time'));
-                        if (currentTime >= wordTime) {
-                            word.classList.add('text-neu-accent', 'lyric-word-active');
-                            word.classList.remove('text-neu-text');
-                        } else {
-                            word.classList.remove('text-neu-accent', 'lyric-word-active');
-                            word.classList.add('text-neu-text');
-                        }
-                    });
-                }
-            }
-        }
     }
     
     // Initialize Singleton
@@ -1090,8 +1036,8 @@ export function initGlobalAudio(initialPlaylist) {
         newInstance.isPlaying = oldInstance.isPlaying;
         newInstance.isShuffle = oldInstance.isShuffle;
         newInstance.repeatMode = oldInstance.repeatMode;
-        newInstance.lyrics = oldInstance.lyrics;
-        newInstance.lrcUrl = oldInstance.lrcUrl;
+        newInstance.browseList = oldInstance.browseList;
+        newInstance.browsePlaylistId = oldInstance.browsePlaylistId;
         newInstance.audio = oldInstance.audio;
         newInstance.isMiniOpen = oldInstance.isMiniOpen;
         newInstance.playlistSongs = oldInstance.playlistSongs;

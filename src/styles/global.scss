@@ -1166,18 +1166,6 @@ body.am-fullscreen-open footer {
   min-height: 0;
   max-height: 100%;
   overflow-x: hidden;
-  -webkit-mask-image: linear-gradient(
-    to bottom,
-    black 0%,
-    black calc(100% - 5em),
-    transparent 100%
-  );
-  mask-image: linear-gradient(
-    to bottom,
-    black 0%,
-    black calc(100% - 5em),
-    transparent 100%
-  );
   scrollbar-width: none;
   -ms-overflow-style: none;
 }
@@ -1623,20 +1611,13 @@ body.am-fullscreen-open footer {
   font-weight: 600;
 }
 
-/* 加大歌词行上下行距：AMLL 默认每行 wrapper 纵向 padding 为 .4em，这里放大到 .75em */
+/* 加大歌词行上下行距：AMLL 默认每行 wrapper 纵向 padding 为 .4em，这里放大到 .95em，行距越大行切换上下位移越长、动画感越强 */
 .am-player-root .amll-lyric-player .FmKaba_lyricLineWrapper {
-  padding-top: 0.75em;
-  padding-bottom: 0.75em;
+  padding-top: 0.95em;
+  padding-bottom: 0.95em;
 }
 
-/* 已唱行两段式淡出：
- * 第一段（变暗 + 上滑到位）由 AMLL core 用行内 opacity 原生驱动，切换立即可见；
- * 第二段（停顿后渐渐消失）由 .am-lyric-fade-out 类触发，
- * opacity: 0 !important 压过每帧写入的行内 opacity */
-.am-player-root .amll-lyric-player .FmKaba_lyricLineWrapper.am-lyric-fade-out {
-  opacity: 0 !important;
-  transition: opacity 0.6s ease 0.15s !important;
-}
+/* 已唱行不淡出隐藏：AMLL 原生按距离给上下行同样的亮度与轻微模糊，上下对称 */
 
 /* 队列中「正在播放」的均衡器小条 */
 @keyframes am-eq {
@@ -1773,3 +1754,58 @@ details.collapse {
     transition: none;
   }
 }
+
+/* ===== 非全屏歌词 tab / 拖拽（与 2025-blog-public 音乐实现对齐） ===== */
+
+/* 拖拽区域禁选词：iPad Safari 拖动排序不触发文本选择/长按菜单 */
+.am-noselect, .am-noselect * {
+  -webkit-user-select: none !important;
+  user-select: none !important;
+  -webkit-touch-callout: none !important;
+  -webkit-tap-highlight-color: transparent;
+}
+.am-noselect img { -webkit-user-drag: none; pointer-events: none; }
+
+/* 非全屏歌词 tab：与全屏同一套 AMLL LyricPlayer 动画，只适配面板；
+ * 去掉 AMLL 默认 plus-lighter 混合（浅色主题下会把文字冲淡/抖动） */
+.music-player-widget .lyric-tab-amll .amll-lyric-player {
+  mix-blend-mode: normal;
+  font-weight: 650;
+}
+/* 行距比全屏略收（面板高度有限）：AMLL 默认 .4em，全屏 .95em，这里 .7em */
+.music-player-widget .lyric-tab-amll .amll-lyric-player .FmKaba_lyricLineWrapper {
+  padding-top: 0.7em;
+  padding-bottom: 0.7em;
+}
+/* 非全屏歌词居中（全屏保持左对齐）：原文、译文都居中，缩放原点改中心防漂移 */
+.music-player-widget .lyric-tab-amll .amll-lyric-player .FmKaba_lyricLine,
+.music-player-widget .lyric-tab-amll .amll-lyric-player .FmKaba_lyricMainLine,
+.music-player-widget .lyric-tab-amll .amll-lyric-player .FmKaba_lyricSubLine {
+  text-align: center;
+}
+.music-player-widget .lyric-tab-amll .amll-lyric-player .FmKaba_lyricLine {
+  transform-origin: center;
+  /* 未唱 alpha 从 AMLL 默认 .2 提到 .3，浅色主题下底色更可读 */
+  --dark-mask-alpha: 0.3 !important;
+}
+
+/* 歌词行点击/悬停不要背景框（全屏 + 歌词 tab）：AMLL 用 CSS 变量控制 */
+.am-player-root, .lyric-tab-amll {
+  --amll-lp-hover-bg-color: transparent;
+}
+
+/* tab 歌词等待圆点居中 */
+.lyric-tab-amll [class*='interludeDots'] {
+  left: 50% !important;
+  translate: -50% 0;
+}
+
+/* 长播放列表滚动优化（iPad Safari）：不用 content-visibility（滚动重影/跳动）、
+ * 列表不加 mask（每帧整表重绘）；滚动容器加惯性滚动与 overscroll 隔离 */
+.am-queue-list, .music-playlist-scroll {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+
+/* 非全屏播放列表搜索时禁用拖拽：手柄隐藏（行宽不变，靠占位保持对齐） */
+.music-playlist-searching .playlist-drag-handle { visibility: hidden; }

@@ -4,12 +4,11 @@ export interface MusicItem {
     cover: string;
     url: string;
     lrc?: string;
-    duration?: string;
 }
 
 /**
- * 此时歌曲数据源于 Meting API 自动生成的 './music.json' 以及配置中的自定义歌单.
- * 运行 `pnpm prefetch:music` 即可自动更新 Meting 歌单数据及自定义音乐时长。
+ * 歌曲数据为静态快照 './music.json'（含各歌单歌曲）以及配置中的自定义歌单。
+ * 不再构建时抓取：更新歌单时手动替换 music.json 即可。
  */
 import musicData from './music.json';
 

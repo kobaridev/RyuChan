@@ -10,8 +10,6 @@
     "dev": "astro dev",
     "start": "astro dev",
     "check": "astro check",
-    "prefetch:music": "node scripts/fetch-music-duration.mjs",
-    "prebuild": "node scripts/fetch-music-duration.mjs --progress",
     "build": "astro build && npx pagefind --site ./dist",
     "build:worker": "astro build",
     "search:clean": "rimraf public/pagefind",
@@ -21,7 +19,8 @@
     "deploy": "pnpm build && wrangler pages deploy dist",
     "deploy:worker": "pnpm build:worker && wrangler deploy",
     "preview:worker": "pnpm build:worker && wrangler dev",
-    "cf-typegen": "wrangler types"
+    "cf-typegen": "wrangler types",
+    "fetch:music": "node scripts/fetch-music.mjs"
   },
   "dependencies": {
     "@applemusic-like-lyrics/core": "^0.5.2",
@@ -90,7 +89,6 @@
     "eslint": "^9.39.5",
     "eslint-plugin-astro": "^1.7.0",
     "eslint-plugin-format": "^1.5.0",
-    "music-metadata": "^11.16.1",
     "pagefind": "^1.6.0",
     "prettier": "^3.10.2",
     "prettier-plugin-astro": "^0.14.1",
