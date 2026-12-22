@@ -1,5 +1,58 @@
 // 全局音乐播放器（迷你播放器 + 音乐页全屏播放器共用单例）
 // 由 GlobalAudio.astro 以初始歌单 JSON 调用 initGlobalAudio
+
+// QQ 音乐 type=url 返回的不是重定向，而是 Meting 占位文本：
+// @qq_get_url_from_json@callback@callback@https://u.y.qq.com/cgi-bin/musicu.fcg?...
+// 直接赋给 audio.src 播不了。播放前先 fetch 该地址拿到占位文本，再走 JSONP
+// （u.y.qq.com 无 CORS 头，只能 script 标签）取 req_0.data.sip[0] + midurlinfo[0].purl
+// 拼真实音频地址。网易云 type=url 是 302 重定向，原样返回。
+const resolvedUrlCache = new Map();
+async function resolveSongUrl(song) {
+    let rawUrl = song.url || '';
+    if (!rawUrl && song.songmid) {
+        const api = (song.lrc || '').split('?')[0] || 'https://music.kobari.de5.net/api';
+        const res = await fetch(`${api}?server=tencent&type=url&id=${encodeURIComponent(song.songmid)}`);
+        if (!res.ok) throw new Error(String(res.status));
+        rawUrl = (await res.text()).trim();
+    }
+    // 快照里 QQ 存的是 type=url 现取地址：先 fetch 拿到占位文本再解析
+    if (/[?&]server=tencent&/.test(rawUrl) && /[?&]type=url(&|$)/.test(rawUrl)) {
+        const res = await fetch(rawUrl);
+        if (!res.ok) throw new Error(String(res.status));
+        rawUrl = (await res.text()).trim();
+    }
+    if (!rawUrl) throw new Error('无可用播放地址');
+    if (!rawUrl.startsWith('@')) return rawUrl;
+    const cached = resolvedUrlCache.get(rawUrl);
+    if (cached) return cached;
+    const match = rawUrl.match(/^@([^@]+)@([^@]+)@([^@]+)@([\s\S]+)$/);
+    if (!match) throw new Error('无法识别的歌曲地址');
+    const [, , callbackParam, , jsonpUrl] = match;
+    return new Promise((resolve, reject) => {
+        const cbName = `__qqMusicCb${Date.now()}_${Math.floor(Math.random() * 1e6)}`;
+        const script = document.createElement('script');
+        const timer = setTimeout(() => cleanup(new Error('QQ 音乐地址解析超时')), 10000);
+        const cleanup = (err, url) => {
+            clearTimeout(timer);
+            script.remove();
+            delete window[cbName];
+            if (err) reject(err); else resolve(url);
+        };
+        window[cbName] = (data) => {
+            const req = data?.req_0?.data;
+            const sip = req?.sip?.find(Boolean);
+            const purl = req?.midurlinfo?.[0]?.purl;
+            if (!sip || !purl) return cleanup(new Error('QQ 音乐无可用播放地址（可能无版权）'));
+            const url = sip.replace(/^http:\/\//, 'https://') + purl;
+            resolvedUrlCache.set(rawUrl, url);
+            cleanup(undefined, url);
+        };
+        script.onerror = () => cleanup(new Error('QQ 音乐地址解析失败'));
+        script.src = `${jsonpUrl}${jsonpUrl.includes('?') ? '&' : '?'}${callbackParam}=${cbName}`;
+        document.head.appendChild(script);
+    });
+}
+
 export function initGlobalAudio(initialPlaylist) {
     class GlobalMusicPlayer {
         constructor() {
@@ -606,18 +659,33 @@ export function initGlobalAudio(initialPlaylist) {
 
         loadSong(index, autoPlay = true) {
             if(index < 0 || index >= this.playlist.length) return;
-            
+
             this.currentIndex = index;
             const song = this.playlist[index];
-            
-            if (this.audio.src !== song.url && this.audio.src !== new URL(song.url, document.baseURI).href) {
-                this.audio.src = song.url;
-            }
+            const token = (this.loadToken = (this.loadToken || 0) + 1);
+            const shouldPlay = autoPlay || this.isPlaying;
 
-            if(autoPlay) {
-                this.audio.play().catch(e => console.error(e));
+            // 同一首已加载（QQ 解析后 audio.src 是真实地址，与 song.url 不同，
+            // 用原始 url 记录比对）：不重置进度
+            if (this.loadedSongUrl === song.url && this.audio.src) {
+                if (shouldPlay) this.audio.play().catch(e => console.error(e));
             } else {
-                 if (this.isPlaying) this.audio.play(); 
+                this.loadedSongUrl = song.url;
+                resolveSongUrl(song).then((url) => {
+                    if (token !== this.loadToken) return; // 已切歌，丢弃过期结果
+                    this.consecutiveFailures = 0;
+                    if (this.audio.src !== url) this.audio.src = url;
+                    if (shouldPlay) this.audio.play().catch(e => console.error(e));
+                }).catch((e) => {
+                    if (token !== this.loadToken) return;
+                    console.error('歌曲地址解析失败', song.title, e);
+                    this.loadedSongUrl = null;
+                    // 解析失败跳下一首，连续失败达列表长度则停，避免死循环
+                    this.consecutiveFailures = (this.consecutiveFailures || 0) + 1;
+                    if (shouldPlay && this.consecutiveFailures < this.playlist.length) {
+                        this.nextSong();
+                    }
+                });
             }
             
             this.updateUI();
