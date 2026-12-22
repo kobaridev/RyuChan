@@ -30,12 +30,13 @@ function normalize(song, server) {
 	const idOf = u => {
 		try { return new URL(u).searchParams.get('id') } catch { return null }
 	}
-	const picId = idOf(song.pic) || song.pic?.match(/(\d+)\.jpg/)?.[1] || song.pic?.match(/M000([A-Za-z0-9]+)\.jpg/)?.[1]
 	const songId = idOf(song.lrc) || idOf(song.url)
 	return {
 		title: song.title,
 		artist: song.author,
-		cover: picId ? `${API}?server=${server}&type=pic&id=${picId}` : (song.pic?.replace(/^http:\/\//, 'https://') ?? ''),
+		// pic 是网易/QQ 的 CDN 直链，必须原样保留：type=pic 的 id 是歌曲 id，
+		// 把图片文件名当 id 拼会 500/404（曾导致全站没封面）
+		cover: song.pic?.replace(/^http:\/\//, 'https://') ?? '',
 		url: songId ? `${API}?server=${server}&type=url&id=${songId}` : song.url,
 		lrc: songId ? `${API}?server=${server}&type=yrc&id=${songId}` : song.lrc
 	}
