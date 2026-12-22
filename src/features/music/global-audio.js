@@ -124,7 +124,6 @@ export function initGlobalAudio(initialPlaylist) {
                 this.playlistEmptyState = document.getElementById('playlist-empty-state');
                 this.playerTitle = document.getElementById('player-title');
                 this.playerArtist = document.getElementById('player-artist');
-                this.bgCover = document.getElementById('player-bg-cover');
                 this.playerCover = document.getElementById('player-cover');
                 
                 this.bindUIEvents();
@@ -909,7 +908,6 @@ export function initGlobalAudio(initialPlaylist) {
 
                 // Covers
                 if(this.playerCover) this.playerCover.src = coverSrc;
-                if(this.bgCover) this.bgCover.src = coverSrc;
                 
                 // Shuffle/Repeat State
                 this.updateShuffleBtn();

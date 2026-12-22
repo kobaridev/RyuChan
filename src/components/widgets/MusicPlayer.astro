@@ -132,11 +132,8 @@ const playlistSongsData = JSON.stringify(playlistSongs);
       <!-- ============ RIGHT COLUMN (1/2) - Lyrics / Song List ============ -->
       <div class="lg:w-1/2 flex flex-col">
         <!-- Main Screen -->
-        <div class="flex-1 relative rounded-[24px] overflow-hidden flex flex-col shadow-neu-in border border-neu-border bg-neu-base min-h-[440px] transition-colors duration-300">
-          <div class="absolute inset-0 z-0 opacity-20 dark:opacity-40 overflow-hidden">
-            <img id="player-bg-cover" class="w-full h-full object-cover blur-[50px] scale-150 transition-all duration-700" alt="" src={cover || "https://music.apple.com/assets/product/1000/images/default-cover-icon-d36802.svg"}>
-          </div>
-          <div class="absolute inset-0 z-[1] bg-white/40 dark:bg-black/40 pointer-events-none mix-blend-overlay dark:mix-blend-normal"></div>
+        <!-- 固定主题色层级背景（不取封面色，适配所有 daisyUI 主题，歌词可读性优先） -->
+        <div class="flex-1 relative rounded-[24px] overflow-hidden flex flex-col border border-neu-border min-h-[440px] transition-colors duration-300" style="background: color-mix(in oklch, oklch(var(--b2)) 55%, oklch(var(--b1))); box-shadow: inset 0 2px 12px oklch(var(--bc) / 0.08);">
 
           <!-- Header (Buttons) -->
           <div class="relative z-10 flex justify-between items-center p-4 border-b border-neu-border backdrop-blur-md rounded-t-[24px]">
