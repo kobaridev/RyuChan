@@ -9,14 +9,18 @@ import {
 import type { CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { LyricPlayer, BackgroundRender, type LyricPlayerRef } from "@applemusic-like-lyrics/react";
-import type { LyricLine, OptimizeLyricOptions } from "@applemusic-like-lyrics/core";
+import type { LyricLine } from "@applemusic-like-lyrics/core";
 import "@applemusic-like-lyrics/core/style.css";
 
 import {
+  LYRIC_OPTIMIZE_OPTIONS,
+  LYRIC_POS_X_SPRING as POS_X_SPRING,
+  LYRIC_POS_Y_SPRING as POS_Y_SPRING,
+  LYRIC_SCALE_SPRING as SCALE_SPRING,
   coverForTexture,
-  durationMsOf,
   fetchLyricLines,
   highResCoverOf,
+  snapLyricToTime,
   type AppleMusicPlaylist,
   type AppleMusicSong,
 } from "./lrc";
@@ -61,29 +65,7 @@ interface AppleMusicPlayerProps {
 
 const FALLBACK_COVER = "/favicon.svg";
 
-/* 以下对象必须以「模块级常量」形式定义：
- * amll-react 的 LyricPlayer 内部 effect 依赖这些 props 的引用，
- * 若在组件内每次渲染新建对象字面量，会反复触发 setLyricLines()/重设弹簧，
- * 导致歌词布局被持续重建，产生疯狂抖动。 */
-
-const LYRIC_OPTIMIZE_OPTIONS: OptimizeLyricOptions = {
-  normalizeSpaces: true,
-  resetLineTimestamps: true,
-  cleanUnintentionalOverlaps: true,
-  tryAdvanceStartTime: true,
-};
-
-const LYRIC_STYLE = {
-  "--amll-lp-color": "var(--am-lp-fg)",
-  "--amll-lp-font-size": "clamp(28px, min(3.2vw, 5.6vh), 72px)",
-} as CSSProperties;
-
-const POS_X_SPRING = { mass: 1, damping: 20, stiffness: 140, soft: false };
-const POS_Y_SPRING = { mass: 1, damping: 16, stiffness: 120, soft: false };
-const SCALE_SPRING = { mass: 1, damping: 14, stiffness: 110, soft: false };
-
-/* 已唱行两段式：先变暗滑到上方，停顿这么久之后再渐渐淡出 */
-const LYRIC_FADE_HOLD_MS = 600;
+/* LYRIC_STYLE 必须是模块级常量（原因见 lrc.ts 共享配置注释） */
 
 /* Apple 歌词按钮的字形（来自 music.apple.com 的 lyrics-button） */
 const LYRIC_GLYPH_PATH =
@@ -136,6 +118,9 @@ export default function AppleMusicPlayer({
   const [shuffle, setShuffle] = useState(false);
   const [repeat, setRepeat] = useState<"all" | "one" | "off">("all");
   const [volume, setVolume] = useState(1);
+  /* 音量拖拽中的最新值：拖动时只写 audio.volume，松手才 setVolume，
+   * 避免每次 pointermove 重渲染整个播放器（歌词/列表）拖慢滑块 */
+  const volumeDragRef = useRef<number | null>(null);
   const [time, setTime] = useState(0);
   const [duration, setDuration] = useState(0);
 
@@ -226,21 +211,6 @@ export default function AppleMusicPlayer({
           amll.setCurrentTime(ms);
         }
 
-        // 已唱行两段式淡出：core 会自动把已唱行先变暗(.2)滑到上方并保持可见；
-        // 这里在行唱完停顿 LYRIC_FADE_HOLD_MS 之后给该行加类，让 CSS 强制淡出（!important 压过行内 opacity）
-        const groups = (amll as unknown as {
-          currentLyricGroups?: { element: HTMLElement; endTime: number }[];
-        }).currentLyricGroups;
-        if (Array.isArray(groups)) {
-          for (const g of groups) {
-            if (g && g.element && Number.isFinite(g.endTime)) {
-              g.element.classList.toggle(
-                "am-lyric-fade-out",
-                ms >= g.endTime + LYRIC_FADE_HOLD_MS,
-              );
-            }
-          }
-        }
       }
 
       // 节流更新播放时间显示
@@ -362,7 +332,8 @@ export default function AppleMusicPlayer({
     const eng = getEngine();
     if (!eng?.audio || !Number.isFinite(sec)) return;
     eng.audio.currentTime = Math.max(0, sec);
-    lyricPlayerRef.current?.lyricPlayer?.setCurrentTime(Math.max(0, Math.round(sec * 1000)), true);
+    snapLyricToTime(lyricPlayerRef.current?.lyricPlayer, sec * 1000);
+    lastSentTimeRef.current = Math.max(0, Math.round(sec * 1000));
     setTime(sec);
   }, []);
 
@@ -409,8 +380,7 @@ export default function AppleMusicPlayer({
   );
 
   const progress = duration > 0 ? time / duration : 0;
-  const fallbackDuration = duration > 0 ? duration : (durationMsOf(song) / 1000);
-  const displayDuration = fallbackDuration > 0 ? fallbackDuration : 0;
+  const displayDuration = duration > 0 ? duration : 0;
   const playlistName = playlists.find((playlist) => playlist.id === playlistId)?.name
     ?? playlists.find((playlist) => playlist.id === "all")?.name
     ?? "全部音乐";
@@ -602,10 +572,16 @@ export default function AppleMusicPlayer({
                   eng.audio.currentTime = t;
                   setTime(t);
                   lyricPlayerRef.current?.lyricPlayer?.setCurrentTime(Math.max(0, Math.round(t * 1000)), true);
+                  lastSentTimeRef.current = Math.max(0, Math.round(t * 1000));
                 }
               }}
               onSeekEnd={() => {
                 draggingRef.current = false;
+                const eng = getEngine();
+                if (eng?.audio) {
+                  snapLyricToTime(lyricPlayerRef.current?.lyricPlayer, eng.audio.currentTime * 1000);
+                  lastSentTimeRef.current = Math.round(eng.audio.currentTime * 1000);
+                }
               }}
             />
             <div className="mt-1.5 flex items-center justify-between text-[11px] font-bold text-[var(--am-fg)]/80 tabular-nums">
@@ -613,7 +589,7 @@ export default function AppleMusicPlayer({
               <span>
                 {displayDuration > 0 && time <= displayDuration
                   ? `-${formatTime(displayDuration - time)}`
-                  : (displayDuration > 0 ? formatTime(displayDuration) : song.duration || "--:--")}
+                  : formatTime(displayDuration)}
               </span>
             </div>
           </div>
@@ -697,7 +673,13 @@ export default function AppleMusicPlayer({
                 const eng = getEngine();
                 if (eng?.audio) {
                   eng.audio.volume = r;
-                  setVolume(r);
+                  volumeDragRef.current = r;
+                }
+              }}
+              onSeekEnd={() => {
+                if (volumeDragRef.current !== null) {
+                  setVolume(volumeDragRef.current);
+                  volumeDragRef.current = null;
                 }
               }}
             />

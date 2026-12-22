@@ -16,7 +16,6 @@ pnpm run preview          # 本地预览构建产物 (build + wrangler dev)
 pnpm run check            # Astro 类型检查
 pnpm run deploy           # 构建并部署到 Cloudflare (wrangler deploy)
 pnpm run cf-typegen       # 生成 Cloudflare Workers 类型
-pnpm run prefetch:music   # 预取音乐时长数据
 pnpm run search:clean     # 清理搜索索引
 ```
 
@@ -87,7 +86,7 @@ pnpm run search:clean     # 清理搜索索引
 | `src/plugins/` | Astro/Remark 插件 |
 | `src/i18n/` | 多语言翻译 (translations.yaml) |
 | `public/` | 静态资源 |
-| `scripts/` | 构建辅助脚本 (fetch-music-duration.mjs) |
+| `scripts/` | 构建辅助脚本 (copy-pagefind.mjs) |
 
 ### 路径别名 (tsconfig.json)
 

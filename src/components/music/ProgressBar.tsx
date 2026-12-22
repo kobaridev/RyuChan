@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, useCallback } from "react";
+import { useRef, useCallback, useState } from "react";
 import { cn } from "@/lib/utils";
 
 interface ProgressBarProps {
@@ -38,8 +38,13 @@ export default function ProgressBar({
 }: ProgressBarProps) {
   const trackRef = useRef<HTMLDivElement>(null);
   const draggingRef = useRef(false);
+  /* 拖拽中的即时值：直接驱动填充/滑块，不等父组件状态回流（音量 setState 会重渲染整个播放器） */
+  const [dragValue, setDragValue] = useState<number | null>(null);
 
-  const rounded = Math.min(1, Math.max(0, Number.isFinite(value) ? value : 0));
+  const rounded = Math.min(
+    1,
+    Math.max(0, Number.isFinite(dragValue ?? value) ? (dragValue ?? value) : 0),
+  );
 
   const ratioFromClientX = useCallback((clientX: number) => {
     const rect = trackRef.current?.getBoundingClientRect();
@@ -53,17 +58,22 @@ export default function ProgressBar({
     draggingRef.current = true;
     e.currentTarget.setPointerCapture(e.pointerId);
     onSeekStart?.();
-    onSeek?.(ratioFromClientX(e.clientX));
+    const ratio = ratioFromClientX(e.clientX);
+    setDragValue(ratio);
+    onSeek?.(ratio);
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!draggingRef.current) return;
-    onSeek?.(ratioFromClientX(e.clientX));
+    const ratio = ratioFromClientX(e.clientX);
+    setDragValue(ratio);
+    onSeek?.(ratio);
   };
 
   const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!draggingRef.current) return;
     draggingRef.current = false;
+    setDragValue(null);
     try {
       e.currentTarget.releasePointerCapture(e.pointerId);
     } catch {
@@ -94,7 +104,12 @@ export default function ProgressBar({
     >
       <div className={cn("w-full rounded-full overflow-hidden", height, "bg-[rgba(128,128,128,0.35)]")}>
         <div
-          className={cn("h-full rounded-full transition-[width] duration-100 ease-linear")}
+          className={cn(
+            "h-full rounded-full",
+            /* 拖拽时无过渡即时跟手；非拖拽（播放推进）保留 100ms 平滑。
+             * 之前拖拽也走 transition，每次 pointermove 重启动画，填充明显追不上滑块 */
+            dragValue === null && "transition-[width] duration-100 ease-linear",
+          )}
           style={{
             width: `${rounded * 100}%`,
             backgroundColor: accent ?? "currentColor",

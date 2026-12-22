@@ -671,7 +671,6 @@ export function ConfigPage() {
       "cover": "封面图片URL",
       "url": "音频文件URL",
       "lrc": "歌词URL(可选)",
-      "duration": "时长(可选，如04:59) // 部署时自动运行 pnpm prefetch:music 获取时长"
     }
   ]
 }'
