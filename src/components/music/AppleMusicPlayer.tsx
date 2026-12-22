@@ -1,12 +1,13 @@
 'use client'
 
 import {
+  Component,
   useCallback,
   useEffect,
   useRef,
   useState,
 } from "react";
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { LyricPlayer, BackgroundRender, type LyricPlayerRef } from "@applemusic-like-lyrics/react";
 import type { LyricLine } from "@applemusic-like-lyrics/core";
@@ -65,7 +66,20 @@ interface AppleMusicPlayerProps {
 
 const FALLBACK_COVER = "/favicon.svg";
 
+/* 背景流体画布依赖 WebGL，失败时只丢背景、不能拖垮整个全屏播放器 */
+class BackgroundBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  componentDidCatch() {}
+  render() { return this.state.failed ? null : this.props.children; }
+}
+
 /* LYRIC_STYLE 必须是模块级常量（原因见 lrc.ts 共享配置注释） */
+const LYRIC_STYLE = {
+  "--amll-lp-color": "var(--am-lp-fg)",
+  "--amll-lp-font-size": "clamp(28px, min(3.2vw, 5.6vh), 72px)",
+  "--amll-lp-hover-bg-color": "transparent",
+} as CSSProperties;
 
 /* Apple 歌词按钮的字形（来自 music.apple.com 的 lyrics-button） */
 const LYRIC_GLYPH_PATH =
@@ -400,6 +414,7 @@ export default function AppleMusicPlayer({
     >
       {/* ====== 背景层：Apple「转盘」流体画布 ====== */}
       <div className="dt-platter pointer-events-none absolute inset-0">
+        <BackgroundBoundary>
         <BackgroundRender
           album={coverForTexture(coverHi)}
           playing={playing}
@@ -408,6 +423,7 @@ export default function AppleMusicPlayer({
           renderScale={0.35}
           hasLyric={lyricsState === "ready"}
         />
+        </BackgroundBoundary>
       </div>
       {/* 前景可读性渐变 */}
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/35 via-transparent to-black/50" />

@@ -19,7 +19,7 @@ import {
  * style 必须是模块级常量，原因见 lrc.ts 共享配置注释。 */
 const LYRIC_TAB_STYLE = {
   "--amll-lp-color": "oklch(var(--p))",
-  "--amll-lp-font-size": "clamp(19px, min(2.4vw, 4.2vh), 29px)",
+  "--amll-lp-font-size": "clamp(16px, min(2vw, 3.6vh), 24px)",
   "--amll-lp-hover-bg-color": "transparent",
 } as CSSProperties;
 
