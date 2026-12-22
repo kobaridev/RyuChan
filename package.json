@@ -19,7 +19,8 @@
     "deploy": "pnpm build && wrangler pages deploy dist",
     "deploy:worker": "pnpm build:worker && wrangler deploy",
     "preview:worker": "pnpm build:worker && wrangler dev",
-    "cf-typegen": "wrangler types"
+    "cf-typegen": "wrangler types",
+    "fetch:music": "node scripts/fetch-music.mjs"
   },
   "dependencies": {
     "@applemusic-like-lyrics/core": "^0.5.2",
