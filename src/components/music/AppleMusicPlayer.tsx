@@ -48,6 +48,9 @@ interface MusicEngine {
   activePlaylistId?: string;
   browseList?: AppleMusicSong[];
   browsePlaylistId?: string;
+  playlistSongs?: Record<string, AppleMusicSong[]>;
+  refreshPlaylistDynamic?: (id: string) => Promise<number>;
+  startDynamicRefresh?: (force?: boolean) => void;
   playBrowseSong?: (index: number) => void;
   audio: HTMLAudioElement;
   loadSong: (index: number, autoPlay?: boolean) => void;
@@ -134,6 +137,8 @@ export default function AppleMusicPlayer({
   const [playlistId, setPlaylistId] = useState("all");
   /* 浏览歌单与播放队列分离：点 chips 只浏览，点具体歌曲才成为队列 */
   const [browseId, setBrowseId] = useState("all");
+  const browseIdRef = useRef("all");
+  browseIdRef.current = browseId;
   const [browseSongs, setBrowseSongs] = useState<AppleMusicSong[] | null>(null);
   const [playing, setPlaying] = useState(false);
   const [shuffle, setShuffle] = useState(false);
@@ -304,10 +309,22 @@ export default function AppleMusicPlayer({
         setSongs([...eng.playlist]);
       }
     };
+    const onPlaylistChange = () => {
+      const eng = getEngine();
+      if (!eng) return;
+      setSongs([...eng.playlist]);
+      setBrowseSongs((prev) => {
+        if (prev === null) return prev;
+        const live = eng.playlistSongs?.[browseIdRef.current];
+        return live?.length ? [...live] : prev;
+      });
+    };
+    window.addEventListener("ryuchan:music:playlistchange", onPlaylistChange);
     window.addEventListener("ryuchan:music:songchange", onSongChange);
     window.addEventListener("ryuchan:music:playchange", onPlayChange);
     window.addEventListener("ryuchan:music:controlchange", onControlChange);
     return () => {
+      window.removeEventListener("ryuchan:music:playlistchange", onPlaylistChange);
       window.removeEventListener("ryuchan:music:songchange", onSongChange);
       window.removeEventListener("ryuchan:music:playchange", onPlayChange);
       window.removeEventListener("ryuchan:music:controlchange", onControlChange);
@@ -366,10 +383,14 @@ export default function AppleMusicPlayer({
     setBrowseId(id);
     setSearch("");
     const eng = getEngine();
+    // 切换歌单后台刷新该歌单（动态增量），列表先用引擎最新缓存展示
+    if (id === "all") eng?.startDynamicRefresh?.(true);
+    else eng?.refreshPlaylistDynamic?.(id);
     if (id === (eng?.activePlaylistId ?? "all")) {
       setBrowseSongs(null);
     } else {
-      setBrowseSongs(playlistSongs[id]?.length ? [...playlistSongs[id]] : []);
+      const live = eng?.playlistSongs?.[id];
+      setBrowseSongs(live?.length ? [...live] : playlistSongs[id]?.length ? [...playlistSongs[id]] : []);
     }
   }, [playlistSongs]);
 

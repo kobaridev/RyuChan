@@ -53,7 +53,7 @@ async function resolveSongUrl(song) {
     });
 }
 
-export function initGlobalAudio(initialPlaylist) {
+export function initGlobalAudio(initialPlaylist, musicConfig = {}) {
     class GlobalMusicPlayer {
         constructor() {
             // First time init: assume elements are present
@@ -76,6 +76,11 @@ export function initGlobalAudio(initialPlaylist) {
             this.playlistSongs = {};
             this.activePlaylistId = 'all'; // 播放队列所属歌单
             this.playlistSearchQuery = '';
+            // 运行时动态增量：静态快照秒开，后台逐歌单 fetch 新歌增量合并
+            this.musicApi = musicConfig.api || 'https://music.kobari.de5.net/api';
+            this.musicPlaylists = (musicConfig.playlists || []).filter(pl => pl.server && pl.type !== 'custom');
+            this.dynamicRefreshStarted = false;
+            this.dynamicRefreshAt = {}; // playlistId -> 上次刷新时间戳，限速防重复请求
 
             // Initial binding
             this.handlePageLoad();
@@ -143,6 +148,7 @@ export function initGlobalAudio(initialPlaylist) {
                     this.renderPlaylistList();
                 }
                 this.highlightPlaylistEntry(this.browsePlaylistId || this.activePlaylistId);
+                this.startDynamicRefresh();
             }
 
             // Sync playback status with audio element
@@ -389,6 +395,9 @@ export function initGlobalAudio(initialPlaylist) {
                             this.renderPlaylistList();
                             this.switchView('playlist');
                             this.applyPlaylistSearch();
+                            // 切换歌单后台刷新该歌单（全部音乐则逐个刷）
+                            if (playlistId === 'all') this.startDynamicRefresh(true);
+                            else this.refreshPlaylistDynamic(playlistId);
                         } else {
                             console.warn(`No static data for playlist ${playlistId}`);
                         }
@@ -545,6 +554,109 @@ export function initGlobalAudio(initialPlaylist) {
             `).join('');
             this.bindPlaylistEvents();
             this.applyPlaylistSearch();
+        }
+
+
+        /** 归一化 API 返回歌曲（与 scripts/fetch-music.mjs 一致）：
+         *  QQ 只保留 songmid 拼 type=url 现取地址，绝不存带凭证的占位 url */
+        normalizeFetchedSong(song, server) {
+            const idOf = u => { try { return new URL(u).searchParams.get('id'); } catch { return null; } };
+            const songId = idOf(song.lrc) || idOf(song.url);
+            if (!songId || !song.title) return null;
+            return {
+                title: song.title,
+                artist: song.author || '',
+                cover: (song.pic || '').replace(/^http:\/\//, 'https://').replace(/\/\/p[1-4]\.music\.126\.net\//, '//p1.music.126.net/'),
+                url: `${this.musicApi}?server=${server}&type=url&id=${songId}`,
+                lrc: `${this.musicApi}?server=${server}&type=yrc&id=${songId}`,
+            };
+        }
+
+        /** 把新歌增量追加进目标数组（按 title|artist 去重），返回新增数。
+         *  只追加不重排：当前歌曲位置、拖拽顺序、播放进度都不受影响 */
+        appendNewSongs(target, fresh) {
+            if (!Array.isArray(target)) return 0;
+            const seen = new Set(target.map(s => `${s.title}|${s.artist}`));
+            let added = 0;
+            for (const song of fresh) {
+                const key = `${song.title}|${song.artist}`;
+                if (!seen.has(key)) { seen.add(key); target.push(song); added += 1; }
+            }
+            return added;
+        }
+
+        updatePlaylistCountDom(playlistId) {
+            const count = this.playlistSongs[playlistId]?.length;
+            if (count == null) return;
+            this.playlistCounts[playlistId] = count;
+            const entry = document.querySelector(`.playlist-entry-item[data-playlist-id="${playlistId}"] span`);
+            if (entry) entry.textContent = `${count}首`;
+        }
+
+        /** 后台刷新单个歌单：fetch 后增量合并进该歌单缓存、全部音乐、
+         *  浏览列表与播放队列（命中时），不打断播放。失败保留快照。 */
+        async refreshPlaylistDynamic(playlistId, force = false) {
+            const pl = this.musicPlaylists.find(p => String(p.id) === String(playlistId));
+            if (!pl) return 0;
+            const now = Date.now();
+            if (!force && now - (this.dynamicRefreshAt[playlistId] || 0) < 30000) return 0;
+            this.dynamicRefreshAt[playlistId] = now;
+            let fresh;
+            try {
+                const res = await fetch(`${this.musicApi}?server=${pl.server}&type=playlist&id=${pl.id}`,
+                    { signal: AbortSignal.timeout ? AbortSignal.timeout(15000) : undefined });
+                if (!res.ok) return 0;
+                const data = await res.json();
+                if (!Array.isArray(data)) return 0;
+                fresh = data.map(s => this.normalizeFetchedSong(s, pl.server)).filter(Boolean);
+            } catch { return 0; }
+            if (!fresh.length) return 0;
+
+            if (!Array.isArray(this.playlistSongs[playlistId])) this.playlistSongs[playlistId] = [];
+            const added = this.appendNewSongs(this.playlistSongs[playlistId], fresh);
+            // 全部音乐同步增量（跨歌单去重）
+            if (!Array.isArray(this.playlistSongs.all)) this.playlistSongs.all = [];
+            const addedAll = this.appendNewSongs(this.playlistSongs.all, fresh);
+            // 浏览列表 / 播放队列命中且不是同一数组引用时同步追加
+            let browseChanged = false;
+            if (this.browsePlaylistId === playlistId && this.browseList !== this.playlistSongs[playlistId]) {
+                browseChanged = this.appendNewSongs(this.browseList, fresh) > 0;
+            }
+            if (this.browsePlaylistId === 'all' && this.browseList !== this.playlistSongs.all && this.browseList !== this.playlist) {
+                browseChanged = this.appendNewSongs(this.browseList, fresh) > 0 || browseChanged;
+            }
+            if (this.activePlaylistId === playlistId && this.playlist !== this.playlistSongs[playlistId]) {
+                this.appendNewSongs(this.playlist, fresh);
+            }
+            if (this.activePlaylistId === 'all' && this.playlist !== this.playlistSongs.all) {
+                this.appendNewSongs(this.playlist, fresh);
+            }
+            this.updatePlaylistCountDom(playlistId);
+            this.updatePlaylistCountDom('all');
+            if (added > 0 || addedAll > 0 || browseChanged) {
+                // 浏览列表有新歌时重渲染并保持滚动位置
+                if (this.container && (this.browsePlaylistId === playlistId || this.browsePlaylistId === 'all')) {
+                    const scrollEl = document.querySelector('.music-playlist-scroll');
+                    const top = scrollEl?.scrollTop;
+                    this.renderPlaylistList();
+                    if (scrollEl && top != null) scrollEl.scrollTop = top;
+                }
+                window.dispatchEvent(new CustomEvent('ryuchan:music:playlistchange', { detail: { playlistId } }));
+            }
+            return added;
+        }
+
+        /** 页面打开后后台逐歌单刷新：单线程、间隔 1.5s 限速（同部署抓取） */
+        startDynamicRefresh(force = false) {
+            if (this.dynamicRefreshStarted && !force) return;
+            if (!this.musicPlaylists.length) return;
+            this.dynamicRefreshStarted = true;
+            (async () => {
+                for (const pl of this.musicPlaylists) {
+                    await this.refreshPlaylistDynamic(String(pl.id), force);
+                    await new Promise(r => setTimeout(r, 1500));
+                }
+            })();
         }
 
         /** 点浏览列表里的具体歌曲：该歌单成为播放队列并播放这首 */
