@@ -60,6 +60,10 @@ const initialSong = musicList[0] || {};
 
 <script>
     import { musicList } from "@/data/music";
+    import { MUSIC_CONFIG } from "@/config";
     import { initGlobalAudio } from "@/features/music/global-audio.js";
-    initGlobalAudio(JSON.stringify(musicList));
+    initGlobalAudio(JSON.stringify(musicList), {
+        api: MUSIC_CONFIG?.api,
+        playlists: (MUSIC_CONFIG?.playlists || []).map((pl) => ({ id: pl.id, server: pl.server, type: pl.type })),
+    });
 </script>
