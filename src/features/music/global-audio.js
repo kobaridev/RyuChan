@@ -153,6 +153,10 @@ export function initGlobalAudio(initialPlaylist, musicConfig = {}) {
                 // 恢复浏览中的歌单：浏览列表指向合并后的歌单数组，计数与列表同源
                 if (this.browseList !== this.playlist && this.playlistSongs[this.browsePlaylistId]) {
                     this.browseList = this.playlistSongs[this.browsePlaylistId];
+                } else if (this.browsePlaylistId === 'all' && this.activePlaylistId !== 'all'
+                    && this.playlistSongs.all) {
+                    // 浏览全部音乐但播放队列是单个歌单：列表不能指向队列
+                    this.browseList = this.playlistSongs.all;
                 }
                 this.renderPlaylistList();
                 for (const id of Object.keys(this.playlistSongs)) this.updatePlaylistCountDom(id);
@@ -645,6 +649,38 @@ export function initGlobalAudio(initialPlaylist, musicConfig = {}) {
             if (this.activePlaylistId === 'all') this.appendNewSongs(this.playlist, this.allAdditionSongs());
         }
 
+        /** 全部音乐是各歌单的虚拟合并项（同 2025blog mergeAll）：按歌单顺序
+         *  拼接、跨歌单 title|artist 去重重建，新歌落在所属歌单段内。
+         *  之前只把新歌 append 到全部音乐末尾，计数涨了但列表顶部看不到，
+         *  用户以为没同步。原地替换数组，浏览列表/播放队列引用不失效；
+         *  队列重建时当前歌索引随移，不打断播放。返回全部音乐长度变化。 */
+        rebuildAllSongs() {
+            if (!Array.isArray(this.playlistSongs.all)) this.playlistSongs.all = [];
+            const beforeLen = this.playlistSongs.all.length;
+            const seen = new Set();
+            const merged = [];
+            for (const [id, songs] of Object.entries(this.playlistSongs)) {
+                if (id === 'all' || !Array.isArray(songs)) continue;
+                for (const song of songs) {
+                    const key = this.songKey(song);
+                    if (!seen.has(key)) { seen.add(key); merged.push(song); }
+                }
+            }
+            const replace = (target) => { target.length = 0; target.push(...merged); };
+            replace(this.playlistSongs.all);
+            if (this.activePlaylistId === 'all' && this.playlist !== this.playlistSongs.all) {
+                const before = this.playlist[this.currentIndex];
+                replace(this.playlist);
+                const idx = before ? this.playlist.findIndex(s => this.songKey(s) === this.songKey(before)) : -1;
+                if (idx >= 0) this.currentIndex = idx;
+            }
+            if (this.browsePlaylistId === 'all' && this.browseList !== this.playlistSongs.all
+                && this.browseList !== this.playlist) {
+                replace(this.browseList);
+            }
+            return merged.length - beforeLen;
+        }
+
         /** 静态快照重解析后把动态新增歌合并回去：各歌单按 API 位置插入、
          *  全部音乐追加、播放队列同步（插入点在当前歌之前时索引随移，不打断播放）。
          *  已进入静态快照的新增歌顺手从缓存里清掉。 */
@@ -664,12 +700,12 @@ export function initGlobalAudio(initialPlaylist, musicConfig = {}) {
                 this.insertAdditions(this.playlistSongs[id], this.dynamicAdditions[id]);
             }
             if (pruned) this.persistDynamicAdditions();
-            if (!Array.isArray(this.playlistSongs.all)) this.playlistSongs.all = [];
-            this.appendNewSongs(this.playlistSongs.all, this.allAdditionSongs());
+            // 有动态新增歌时按歌单段重建全部音乐（计数/列表/队列同步）；
+            // 无新增时不动，保留用户对全部音乐的拖拽顺序
+            if (this.allAdditionSongs().length) this.rebuildAllSongs();
+            else if (!Array.isArray(this.playlistSongs.all)) this.playlistSongs.all = [];
             // 播放队列与歌单缓存不是同一数组时同步新增歌
-            if (this.activePlaylistId === 'all') {
-                if (this.playlist !== this.playlistSongs.all) this.appendNewSongs(this.playlist, this.allAdditionSongs());
-            } else if (this.playlist !== this.playlistSongs[this.activePlaylistId]) {
+            if (this.activePlaylistId !== 'all' && this.playlist !== this.playlistSongs[this.activePlaylistId]) {
                 const before = this.playlist[this.currentIndex];
                 this.insertAdditions(this.playlist, this.dynamicAdditions[this.activePlaylistId] || []);
                 const idx = before ? this.playlist.findIndex(s => this.songKey(s) === this.songKey(before)) : -1;
@@ -715,24 +751,18 @@ export function initGlobalAudio(initialPlaylist, musicConfig = {}) {
 
             if (!Array.isArray(this.playlistSongs[playlistId])) this.playlistSongs[playlistId] = [];
             const added = this.insertAdditions(this.playlistSongs[playlistId], additions);
-            if (!Array.isArray(this.playlistSongs.all)) this.playlistSongs.all = [];
-            const addedAll = this.appendNewSongs(this.playlistSongs.all, additions.map(a => a.song));
-            // 浏览列表 / 播放队列命中且不是同一数组引用时同步插入
-            let browseChanged = false;
+            // 全部音乐随之重建：新歌进所属歌单段、跨歌单去重（已在其他歌单
+            // 里的歌全部音乐不重复计数），浏览/队列在 rebuildAllSongs 内同步
+            const addedAll = additions.length ? this.rebuildAllSongs() : 0;
+            let browseChanged = this.browsePlaylistId === 'all' && addedAll !== 0;
             if (this.browsePlaylistId === playlistId && this.browseList !== this.playlistSongs[playlistId]) {
-                browseChanged = this.insertAdditions(this.browseList, additions) > 0;
-            }
-            if (this.browsePlaylistId === 'all' && this.browseList !== this.playlistSongs.all && this.browseList !== this.playlist) {
-                browseChanged = this.appendNewSongs(this.browseList, additions.map(a => a.song)) > 0 || browseChanged;
+                browseChanged = this.insertAdditions(this.browseList, additions) > 0 || browseChanged;
             }
             if (this.activePlaylistId === playlistId && this.playlist !== this.playlistSongs[playlistId]) {
                 const before = this.playlist[this.currentIndex];
                 this.insertAdditions(this.playlist, additions);
                 const idx = before ? this.playlist.findIndex(s => this.songKey(s) === this.songKey(before)) : -1;
                 if (idx >= 0) this.currentIndex = idx;
-            }
-            if (this.activePlaylistId === 'all' && this.playlist !== this.playlistSongs.all) {
-                this.appendNewSongs(this.playlist, additions.map(a => a.song));
             }
             this.updatePlaylistCountDom(playlistId);
             this.updatePlaylistCountDom('all');
