@@ -79,8 +79,13 @@ export function initGlobalAudio(initialPlaylist, musicConfig = {}) {
             // 运行时动态增量：静态快照秒开，后台逐歌单 fetch 新歌增量合并
             this.musicApi = musicConfig.api || 'https://music.kobari.de5.net/api';
             this.musicPlaylists = (musicConfig.playlists || []).filter(pl => pl.server && pl.type !== 'custom');
-            this.dynamicRefreshStarted = false;
+            this.dynamicRefreshRunning = false;
             this.dynamicRefreshAt = {}; // playlistId -> 上次刷新时间戳，限速防重复请求
+            // 动态新增歌持久化（同 2025blog 的 localStorage 思路）：只存快照外的新歌
+            // 及其在 API 歌单中的位置，切页/刷新后立即恢复，不必等重新 fetch
+            this.dynamicAdditions = this.loadDynamicAdditions(); // playlistId -> [{index, song}]
+            this.staticSongKeys = {}; // playlistId -> Set(title|artist)，静态快照基线
+            this.applyAdditionsToAllQueue();
 
             // Initial binding
             this.handlePageLoad();
@@ -133,20 +138,28 @@ export function initGlobalAudio(initialPlaylist, musicConfig = {}) {
                 
                 this.bindUIEvents();
 
-                // Load static per-playlist songs from build-time data
+                // Load static per-playlist songs from build-time data。
+                // 注意每次 astro:page-load 都会重解析静态快照，必须随后把动态新增歌
+                // 重新合并回去，否则计数已更新、列表却回到快照（新歌消失）
                 const playlistSongsAttr = this.container?.dataset?.playlistSongs;
                 if (playlistSongsAttr) {
                     try { this.playlistSongs = JSON.parse(playlistSongsAttr); } catch(e) {}
                 }
+                this.applyDynamicAdditions();
 
                 this.bindPlaylistEvents();
                 this.bindPlaylistSearchEvents();
-                this.applyPlaylistSearch();
 
-                // 恢复浏览中的歌单：列表按 browseList 渲染，高亮浏览的歌单
-                if (this.browseList && this.browseList !== this.playlist) {
-                    this.renderPlaylistList();
+                // 恢复浏览中的歌单：浏览列表指向合并后的歌单数组，计数与列表同源
+                if (this.browseList !== this.playlist && this.playlistSongs[this.browsePlaylistId]) {
+                    this.browseList = this.playlistSongs[this.browsePlaylistId];
+                } else if (this.browsePlaylistId === 'all' && this.activePlaylistId !== 'all'
+                    && this.playlistSongs.all) {
+                    // 浏览全部音乐但播放队列是单个歌单：列表不能指向队列
+                    this.browseList = this.playlistSongs.all;
                 }
+                this.renderPlaylistList();
+                for (const id of Object.keys(this.playlistSongs)) this.updatePlaylistCountDom(id);
                 this.highlightPlaylistEntry(this.browsePlaylistId || this.activePlaylistId);
                 this.startDynamicRefresh();
             }
@@ -572,17 +585,132 @@ export function initGlobalAudio(initialPlaylist, musicConfig = {}) {
             };
         }
 
-        /** 把新歌增量追加进目标数组（按 title|artist 去重），返回新增数。
-         *  只追加不重排：当前歌曲位置、拖拽顺序、播放进度都不受影响 */
+        songKey(song) { return `${song.title}|${song.artist}`; }
+
+        loadDynamicAdditions() {
+            try {
+                const raw = localStorage.getItem('ryuchan-music-dynamic-v1');
+                const data = raw ? JSON.parse(raw) : null;
+                if (!data || typeof data !== 'object') return {};
+                for (const id of Object.keys(data)) {
+                    if (!Array.isArray(data[id])) delete data[id];
+                    else data[id] = data[id].filter(a => a && a.song && a.song.title);
+                }
+                return data;
+            } catch { return {}; }
+        }
+
+        persistDynamicAdditions() {
+            try { localStorage.setItem('ryuchan-music-dynamic-v1', JSON.stringify(this.dynamicAdditions)); }
+            catch { /* localStorage 不可用时仅内存缓存 */ }
+        }
+
+        /** 把新增歌按 API 中的位置插入目标数组（已存在的跳过），返回插入数。
+         *  网易云「我的喜欢」新歌在歌单顶部，追加到末尾用户根本看不到 */
+        insertAdditions(target, additions) {
+            if (!Array.isArray(target) || !additions?.length) return 0;
+            const seen = new Set(target.map(s => this.songKey(s)));
+            let added = 0;
+            for (const { index, song } of [...additions].sort((a, b) => a.index - b.index)) {
+                const key = this.songKey(song);
+                if (seen.has(key)) continue;
+                seen.add(key);
+                target.splice(Math.max(0, Math.min(index, target.length)), 0, song);
+                added += 1;
+            }
+            return added;
+        }
+
+        /** 把新歌增量追加进目标数组（全部音乐用，跨歌单去重），返回新增数 */
         appendNewSongs(target, fresh) {
             if (!Array.isArray(target)) return 0;
-            const seen = new Set(target.map(s => `${s.title}|${s.artist}`));
+            const seen = new Set(target.map(s => this.songKey(s)));
             let added = 0;
             for (const song of fresh) {
-                const key = `${song.title}|${song.artist}`;
+                const key = this.songKey(song);
                 if (!seen.has(key)) { seen.add(key); target.push(song); added += 1; }
             }
             return added;
+        }
+
+        allAdditionSongs() {
+            const seen = new Set(); const songs = [];
+            for (const additions of Object.values(this.dynamicAdditions)) {
+                for (const { song } of additions) {
+                    const key = this.songKey(song);
+                    if (!seen.has(key)) { seen.add(key); songs.push(song); }
+                }
+            }
+            return songs;
+        }
+
+        /** 初始播放队列（全部音乐）带上缓存的新增歌，首页迷你播放器也有 */
+        applyAdditionsToAllQueue() {
+            if (this.activePlaylistId === 'all') this.appendNewSongs(this.playlist, this.allAdditionSongs());
+        }
+
+        /** 全部音乐是各歌单的虚拟合并项（同 2025blog mergeAll）：按歌单顺序
+         *  拼接、跨歌单 title|artist 去重重建，新歌落在所属歌单段内。
+         *  之前只把新歌 append 到全部音乐末尾，计数涨了但列表顶部看不到，
+         *  用户以为没同步。原地替换数组，浏览列表/播放队列引用不失效；
+         *  队列重建时当前歌索引随移，不打断播放。返回全部音乐长度变化。 */
+        rebuildAllSongs() {
+            if (!Array.isArray(this.playlistSongs.all)) this.playlistSongs.all = [];
+            const beforeLen = this.playlistSongs.all.length;
+            const seen = new Set();
+            const merged = [];
+            for (const [id, songs] of Object.entries(this.playlistSongs)) {
+                if (id === 'all' || !Array.isArray(songs)) continue;
+                for (const song of songs) {
+                    const key = this.songKey(song);
+                    if (!seen.has(key)) { seen.add(key); merged.push(song); }
+                }
+            }
+            const replace = (target) => { target.length = 0; target.push(...merged); };
+            replace(this.playlistSongs.all);
+            if (this.activePlaylistId === 'all' && this.playlist !== this.playlistSongs.all) {
+                const before = this.playlist[this.currentIndex];
+                replace(this.playlist);
+                const idx = before ? this.playlist.findIndex(s => this.songKey(s) === this.songKey(before)) : -1;
+                if (idx >= 0) this.currentIndex = idx;
+            }
+            if (this.browsePlaylistId === 'all' && this.browseList !== this.playlistSongs.all
+                && this.browseList !== this.playlist) {
+                replace(this.browseList);
+            }
+            return merged.length - beforeLen;
+        }
+
+        /** 静态快照重解析后把动态新增歌合并回去：各歌单按 API 位置插入、
+         *  全部音乐追加、播放队列同步（插入点在当前歌之前时索引随移，不打断播放）。
+         *  已进入静态快照的新增歌顺手从缓存里清掉。 */
+        applyDynamicAdditions() {
+            this.staticSongKeys = {};
+            for (const [id, songs] of Object.entries(this.playlistSongs)) {
+                if (Array.isArray(songs)) this.staticSongKeys[id] = new Set(songs.map(s => this.songKey(s)));
+            }
+            let pruned = false;
+            for (const [id, additions] of Object.entries(this.dynamicAdditions)) {
+                const staticKeys = this.staticSongKeys[id];
+                if (staticKeys) {
+                    const kept = additions.filter(a => !staticKeys.has(this.songKey(a.song)));
+                    if (kept.length !== additions.length) { this.dynamicAdditions[id] = kept; pruned = true; }
+                }
+                if (!Array.isArray(this.playlistSongs[id])) this.playlistSongs[id] = [];
+                this.insertAdditions(this.playlistSongs[id], this.dynamicAdditions[id]);
+            }
+            if (pruned) this.persistDynamicAdditions();
+            // 有动态新增歌时按歌单段重建全部音乐（计数/列表/队列同步）；
+            // 无新增时不动，保留用户对全部音乐的拖拽顺序
+            if (this.allAdditionSongs().length) this.rebuildAllSongs();
+            else if (!Array.isArray(this.playlistSongs.all)) this.playlistSongs.all = [];
+            // 播放队列与歌单缓存不是同一数组时同步新增歌
+            if (this.activePlaylistId !== 'all' && this.playlist !== this.playlistSongs[this.activePlaylistId]) {
+                const before = this.playlist[this.currentIndex];
+                this.insertAdditions(this.playlist, this.dynamicAdditions[this.activePlaylistId] || []);
+                const idx = before ? this.playlist.findIndex(s => this.songKey(s) === this.songKey(before)) : -1;
+                if (idx >= 0) this.currentIndex = idx;
+            }
         }
 
         updatePlaylistCountDom(playlistId) {
@@ -593,8 +721,9 @@ export function initGlobalAudio(initialPlaylist, musicConfig = {}) {
             if (entry) entry.textContent = `${count}首`;
         }
 
-        /** 后台刷新单个歌单：fetch 后增量合并进该歌单缓存、全部音乐、
-         *  浏览列表与播放队列（命中时），不打断播放。失败保留快照。 */
+        /** 后台刷新单个歌单：fetch 后把快照外的新歌按 API 位置合并进该歌单、
+         *  全部音乐、浏览列表与播放队列，并持久化到 localStorage。
+         *  计数与列表同源（playlistSongs），不打断播放。失败保留快照+缓存。 */
         async refreshPlaylistDynamic(playlistId, force = false) {
             const pl = this.musicPlaylists.find(p => String(p.id) === String(playlistId));
             if (!pl) return 0;
@@ -612,29 +741,32 @@ export function initGlobalAudio(initialPlaylist, musicConfig = {}) {
             } catch { return 0; }
             if (!fresh.length) return 0;
 
+            // 快照外的新歌（带 API 位置）即动态增量，持久化后切页/刷新立即恢复
+            const staticKeys = this.staticSongKeys[playlistId] || new Set();
+            const additions = fresh
+                .map((song, index) => ({ index, song }))
+                .filter(({ song }) => !staticKeys.has(this.songKey(song)));
+            this.dynamicAdditions[playlistId] = additions;
+            this.persistDynamicAdditions();
+
             if (!Array.isArray(this.playlistSongs[playlistId])) this.playlistSongs[playlistId] = [];
-            const added = this.appendNewSongs(this.playlistSongs[playlistId], fresh);
-            // 全部音乐同步增量（跨歌单去重）
-            if (!Array.isArray(this.playlistSongs.all)) this.playlistSongs.all = [];
-            const addedAll = this.appendNewSongs(this.playlistSongs.all, fresh);
-            // 浏览列表 / 播放队列命中且不是同一数组引用时同步追加
-            let browseChanged = false;
+            const added = this.insertAdditions(this.playlistSongs[playlistId], additions);
+            // 全部音乐随之重建：新歌进所属歌单段、跨歌单去重（已在其他歌单
+            // 里的歌全部音乐不重复计数），浏览/队列在 rebuildAllSongs 内同步
+            const addedAll = additions.length ? this.rebuildAllSongs() : 0;
+            let browseChanged = this.browsePlaylistId === 'all' && addedAll !== 0;
             if (this.browsePlaylistId === playlistId && this.browseList !== this.playlistSongs[playlistId]) {
-                browseChanged = this.appendNewSongs(this.browseList, fresh) > 0;
-            }
-            if (this.browsePlaylistId === 'all' && this.browseList !== this.playlistSongs.all && this.browseList !== this.playlist) {
-                browseChanged = this.appendNewSongs(this.browseList, fresh) > 0 || browseChanged;
+                browseChanged = this.insertAdditions(this.browseList, additions) > 0 || browseChanged;
             }
             if (this.activePlaylistId === playlistId && this.playlist !== this.playlistSongs[playlistId]) {
-                this.appendNewSongs(this.playlist, fresh);
-            }
-            if (this.activePlaylistId === 'all' && this.playlist !== this.playlistSongs.all) {
-                this.appendNewSongs(this.playlist, fresh);
+                const before = this.playlist[this.currentIndex];
+                this.insertAdditions(this.playlist, additions);
+                const idx = before ? this.playlist.findIndex(s => this.songKey(s) === this.songKey(before)) : -1;
+                if (idx >= 0) this.currentIndex = idx;
             }
             this.updatePlaylistCountDom(playlistId);
             this.updatePlaylistCountDom('all');
             if (added > 0 || addedAll > 0 || browseChanged) {
-                // 浏览列表有新歌时重渲染并保持滚动位置
                 if (this.container && (this.browsePlaylistId === playlistId || this.browsePlaylistId === 'all')) {
                     const scrollEl = document.querySelector('.music-playlist-scroll');
                     const top = scrollEl?.scrollTop;
@@ -646,16 +778,18 @@ export function initGlobalAudio(initialPlaylist, musicConfig = {}) {
             return added;
         }
 
-        /** 页面打开后后台逐歌单刷新：单线程、间隔 1.5s 限速（同部署抓取） */
+        /** 音乐页打开后后台逐歌单刷新：单线程、间隔 1.5s 限速（同部署抓取）。
+         *  每次进音乐页都可再跑（单歌单 30s 冷却防重复请求），切页回来不丢增量 */
         startDynamicRefresh(force = false) {
-            if (this.dynamicRefreshStarted && !force) return;
-            if (!this.musicPlaylists.length) return;
-            this.dynamicRefreshStarted = true;
+            if (this.dynamicRefreshRunning || !this.musicPlaylists.length) return;
+            this.dynamicRefreshRunning = true;
             (async () => {
-                for (const pl of this.musicPlaylists) {
-                    await this.refreshPlaylistDynamic(String(pl.id), force);
-                    await new Promise(r => setTimeout(r, 1500));
-                }
+                try {
+                    for (const pl of this.musicPlaylists) {
+                        await this.refreshPlaylistDynamic(String(pl.id), force);
+                        await new Promise(r => setTimeout(r, 1500));
+                    }
+                } finally { this.dynamicRefreshRunning = false; }
             })();
         }
 
