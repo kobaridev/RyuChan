@@ -1,7 +1,14 @@
 ---
 import { musicList } from "@/data/music";
+import { MUSIC_CONFIG } from "@/config";
 // 默认播放第一首
 const initialSong = musicList[0] || {};
+// 动态增量配置在服务端序列化后传给客户端脚本：
+// @/config 顶层用 node:fs 读 YAML，绝不能在浏览器脚本里 import（会让引擎初始化整段挂掉）
+const musicDynamicConfig = JSON.stringify({
+    api: MUSIC_CONFIG?.api,
+    playlists: (MUSIC_CONFIG?.playlists || []).map((pl) => ({ id: pl.id, server: pl.server, type: pl.type })),
+}).replace(/</g, "\\u003c");
 ---
 <div transition:persist="ryuchan-global-audio-wrapper">
     <!-- 全局音频元素，持久化 -->
@@ -58,12 +65,13 @@ const initialSong = musicList[0] || {};
 </div>
 
 
+<script type="application/json" id="ryuchan-music-dynamic-config" set:html={musicDynamicConfig}></script>
 <script>
     import { musicList } from "@/data/music";
-    import { MUSIC_CONFIG } from "@/config";
     import { initGlobalAudio } from "@/features/music/global-audio.js";
-    initGlobalAudio(JSON.stringify(musicList), {
-        api: MUSIC_CONFIG?.api,
-        playlists: (MUSIC_CONFIG?.playlists || []).map((pl) => ({ id: pl.id, server: pl.server, type: pl.type })),
-    });
+    let musicConfig = {};
+    try {
+        musicConfig = JSON.parse(document.getElementById("ryuchan-music-dynamic-config")?.textContent || "{}");
+    } catch {}
+    initGlobalAudio(JSON.stringify(musicList), musicConfig);
 </script>
